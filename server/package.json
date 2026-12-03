@@ -1,0 +1,30 @@
+{
+  "name": "impactmesh-forge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Forge app for ImpactMesh. The Custom UI source lives in ../client.",
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync-shared.mjs",
+    "build:ui": "npm --prefix ../client run build:forge",
+    "build": "npm run sync && npm run build:ui",
+    "typecheck": "npm run sync && tsc --noEmit",
+    "test": "npm run sync && node ../tools/vitest.mjs run",
+    "lint": "forge lint",
+    "deploy": "npm run build && npm run typecheck && npm test && npm run check && forge lint && forge deploy",
+    "tunnel": "npm run sync && forge tunnel",
+    "check": "node scripts/check-manifest.mjs",
+    "seed:atlassian": "node --env-file=.seed.env scripts/seed-atlassian.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "8.5.0",
+    "@forge/kvs": "2.1.2",
+    "@forge/resolver": "2.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.0",
+    "yaml": "^2.9.1"
+  }
+}

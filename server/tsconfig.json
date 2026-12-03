@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2023"],
+    "module": "esnext",
+    // `bundler` matches client/tsconfig.json: the shared modules are written
+    // without file extensions, and Forge bundles the functions anyway.
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  // No DOM lib on purpose: it is what keeps the shared domain core honest.
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

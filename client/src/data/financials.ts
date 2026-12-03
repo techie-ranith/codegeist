@@ -1,0 +1,78 @@
+import type { FinancialProfile } from './types'
+
+/**
+ * Explicit business inputs. Every $ figure in the app is computed from these with the
+ * formulas in src/lib/impact.ts. Values are illustrative demo assumptions.
+ */
+export const FINANCIAL_PROFILES: FinancialProfile[] = [
+  {
+    id: 'fp-erp',
+    entityId: 'i-erp',
+    initiativeId: 'i-erp',
+    name: 'ERP Migration run-cost',
+    model: 'cost',
+    expectedAnnualRevenue: 0,
+    dailyCost: 35000,
+    marginPct: 0,
+    targetSavings: 1500000,
+    upliftPct: 0,
+    benefitStartDate: '2026-12-05',
+    ownerId: 'elena',
+    updatedAt: '2026-11-03',
+    audit: [
+      { date: '2026-10-01', by: 'raj', field: 'Daily cost', before: '$0', after: '$32,000' },
+      { date: '2026-11-03', by: 'elena', field: 'Daily cost', before: '$32,000', after: '$35,000' },
+    ],
+  },
+  {
+    id: 'fp-platform',
+    entityId: 'i-platform',
+    initiativeId: 'i-platform',
+    name: 'Dual-infrastructure run-cost',
+    model: 'cost',
+    expectedAnnualRevenue: 0,
+    dailyCost: 12000,
+    marginPct: 0,
+    targetSavings: 900000,
+    upliftPct: 0,
+    benefitStartDate: '2026-12-07',
+    ownerId: 'priya',
+    updatedAt: '2026-10-21',
+    audit: [{ date: '2026-10-21', by: 'priya', field: 'Daily cost', before: '$10,500', after: '$12,000' }],
+  },
+  {
+    id: 'fp-commerce',
+    entityId: 'e-bill',
+    initiativeId: 'i-growth',
+    name: 'Digital commerce revenue',
+    model: 'revenue',
+    expectedAnnualRevenue: 5000000,
+    dailyCost: 0,
+    marginPct: 30,
+    targetSavings: 0,
+    upliftPct: 0,
+    benefitStartDate: '2026-12-18',
+    ownerId: 'marcus',
+    updatedAt: '2026-10-30',
+    audit: [
+      { date: '2026-09-15', by: 'marcus', field: 'Expected annual revenue', before: '$4,200,000', after: '$5,000,000' },
+      { date: '2026-10-30', by: 'elena', field: 'Margin %', before: '28%', after: '30%' },
+    ],
+  },
+  {
+    id: 'fp-onboarding',
+    entityId: 'e-onb',
+    initiativeId: 'i-growth',
+    name: 'Onboarding conversion benefit',
+    model: 'benefit',
+    expectedAnnualRevenue: 2000000,
+    dailyCost: 0,
+    marginPct: 0,
+    targetSavings: 0,
+    upliftPct: 20,
+    benefitStartDate: '2027-01-20',
+    ownerId: 'ana',
+    updatedAt: '2026-10-12',
+    audit: [{ date: '2026-10-12', by: 'ana', field: 'Uplift %', before: '15%', after: '20%' }],
+  },
+]

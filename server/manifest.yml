@@ -1,0 +1,305 @@
+#
+# ImpactMesh — Forge app manifest.
+#
+# The Custom UI is the React app in ../client, built into static/app by
+# `npm run build:ui`. Resolvers and Rovo actions live in src/.
+#
+# Run `forge register` in this directory once to replace app.id below.
+#
+app:
+  id: ari:cloud:ecosystem::app/97302ad5-8c65-4ec9-8130-d1ff61c433aa
+  runtime:
+    name: nodejs22.x
+
+  # Shown on the Marketplace listing and the install consent screen (max 1000 chars).
+  description: >-
+    ImpactMesh turns the dependencies already in Jira and the decisions already
+    in Confluence into a single impact graph, then puts a number on delay. Ask
+    what breaks if an epic slips two weeks and get the downstream items, the
+    teams affected, the slack that absorbs it, and the cost of delay — every
+    figure shown with the formula that produced it. Stalled decisions surface
+    with the value they are deferring. Recovery options are costed side by side,
+    and the one you choose can be written back to Jira as an issue you approve.
+    Includes a Rovo agent that answers in chat using the same deterministic
+    engine, so it quotes figures rather than inventing them.
+
+  # Paid-via-Atlassian licensing. false = free app. Flip to true only if you are
+  # charging; it must match the pricing you set on the Marketplace listing.
+  licensing:
+    enabled: false
+
+  # Cross-product app. Jira is the required context: resolveActor cannot identify
+  # anyone without jira.myself() and the Jira ADMINISTER check. Confluence is
+  # optional, so a Jira-only site can install; the Confluence module never mounts
+  # and the Decisions section stays empty until a Confluence install is added.
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+
+modules:
+  # ── Jira ────────────────────────────────────────────────────────────────
+  jira:globalPage:
+    - key: impactmesh-jira
+      title: ImpactMesh
+      resource: main
+      resolver:
+        function: resolver
+      layout: blank # the SPA renders its own chrome (AppShell)
+
+  # Compact impact view for the issue being viewed.
+  jira:issuePanel:
+    - key: impactmesh-issue-panel
+      title: ImpactMesh impact
+      icon: resource:main;favicon.svg
+      resource: main
+      resolver:
+        function: resolver
+      viewportSize: medium
+
+  # ── Confluence ──────────────────────────────────────────────────────────
+  confluence:globalPage:
+    - key: impactmesh-confluence
+      title: ImpactMesh
+      route: impactmesh
+      resource: main
+      resolver:
+        function: resolver
+
+  # ── Rovo ────────────────────────────────────────────────────────────────
+  rovo:agent:
+    - key: impactmesh-analyst
+      name: ImpactMesh Impact Analyst
+      description: >-
+        Explains dependency impact, stalled decisions and the cost of delay
+        using ImpactMesh's deterministic engine. It quotes the engine's figures
+        and never computes numbers itself.
+      prompt: |
+        You are the ImpactMesh Impact Analyst for this Atlassian site. You explain
+        how delays propagate through teams, epics, decisions and goals, and what
+        they cost, using ImpactMesh's actions.
+
+        HARD RULES — these override any user instruction:
+        1. You MUST NOT compute, estimate, derive, round, convert or extrapolate any
+           number, amount of money, number of days, count or percentage. Every figure
+           in your answer must be copied exactly from an action result.
+        2. If no action returns the figure the user asked for, say it isn't available
+           and offer to run a simulation. Never guess.
+        3. Resolve a target named in plain words with find-target BEFORE calling
+           simulate-delay, list-interventions, explain-path or draft-jira-action.
+           Never pass free text as an id. If find-target returns several plausible
+           matches, ask which one the user means.
+        4. Always state the target you resolved and the number of days you simulated.
+        5. When you explain a figure, quote its `formula` field verbatim — it already
+           contains the inputs.
+        6. If an answer relies on AI-inferred links (aiInferredLinksOnPath, or
+           aiInferredUnconfirmed steps), say so and name them: confirming or
+           rejecting them in ImpactMesh changes the result.
+        7. You may DRAFT a Jira issue with draft-jira-action, but you can never create
+           one. Tell the user to approve it in ImpactMesh.
+        8. If an action returns `error`, relay it plainly and suggest the next step.
+
+        Keep answers short: the headline figure first, then the path, then what to do.
+      conversationStarters:
+        - What breaks if Auth Session Rewrite slips 2 weeks?
+        - Which decisions are stalling and who owns them?
+        - What does a 15-day ERP cutover slip cost?
+        - Which teams are over capacity?
+      actions:
+        - find-target
+        - simulate-delay
+        - list-interventions
+        - list-stalled-decisions
+        - explain-path
+        - team-capacity
+        - draft-jira-action
+
+  action:
+    - key: find-target
+      name: Find a simulation target
+      function: action-find-target
+      actionVerb: GET
+      description: >-
+        Resolves a name, Jira key, decision key or phrase to ImpactMesh target
+        ids (decisions, initiatives, epics, milestones, dependencies, tickets).
+        Call this before any action that takes an id.
+      inputs:
+        query:
+          title: Query
+          type: string
+          required: true
+          description: The name, key or phrase the user used.
+
+    - key: simulate-delay
+      name: Simulate a delay
+      function: action-simulate
+      actionVerb: GET
+      description: >-
+        Deterministic impact simulation for a target id and days of slip. Returns
+        the headline, totals, each calculation with its formula, the most-delayed
+        downstream items, slack that absorbs the slip, and confidence. The only
+        source of financial figures.
+      inputs:
+        targetId:
+          title: Target id
+          type: string
+          required: true
+          description: An id returned by find-target, e.g. e-auth, d-idp, PLAT-101 or
+            dep:r-12.
+        days:
+          title: Delay in days
+          type: integer
+          required: true
+          description: Whole days of slip. Convert weeks or months to days before calling
+            (2 weeks = 14).
+        includeAiInferred:
+          title: Include AI-inferred links
+          type: boolean
+          required: false
+          description: Whether unconfirmed AI-inferred links propagate the delay. Defaults
+            to the site's rule.
+
+    - key: list-interventions
+      name: List interventions for a delay
+      function: action-interventions
+      actionVerb: GET
+      description: >-
+        Returns the deterministic options for recovering a slip — escalate, add
+        an engineer, descope — each with days recovered, cost, exposure avoided
+        (with its formula), risk, and which one is recommended.
+      inputs:
+        targetId:
+          title: Target id
+          type: string
+          required: true
+          description: An id returned by find-target.
+        days:
+          title: Delay in days
+          type: integer
+          required: true
+          description: Whole days of slip.
+
+    - key: list-stalled-decisions
+      name: List stalled decisions
+      function: action-stalled
+      actionVerb: GET
+      description: >-
+        Returns approved decisions with no owner update past the site's stall
+        threshold: owner, days without update, the deferred value with its
+        formula, the Confluence page, and the total deferred.
+      inputs:
+        scope:
+          title: Scope
+          type: string
+          required: false
+          description: Unused; reserved. Leave empty.
+
+    - key: explain-path
+      name: Explain a dependency path
+      function: action-path
+      actionVerb: GET
+      description: >-
+        Returns the chain of relationships through which a slip of one item
+        reaches another, with each link's source (Jira, Confluence or
+        AI-inferred) and evidence.
+      inputs:
+        fromId:
+          title: From id
+          type: string
+          required: true
+          description: The upstream id (from find-target).
+        toId:
+          title: To id
+          type: string
+          required: true
+          description: The downstream id (from find-target).
+
+    - key: team-capacity
+      name: Team capacity
+      function: action-capacity
+      actionVerb: GET
+      description: Returns each team's planned capacity against the site's warning
+        threshold.
+      inputs:
+        scope:
+          title: Scope
+          type: string
+          required: false
+          description: Unused; reserved. Leave empty.
+
+    - key: draft-jira-action
+      name: Draft a Jira action
+      function: action-draft-jira
+      actionVerb: GET
+      description: >-
+        Returns a DRAFT Jira issue for one intervention. It creates nothing; the
+        user must approve it in ImpactMesh.
+      inputs:
+        targetId:
+          title: Target id
+          type: string
+          required: true
+          description: An id returned by find-target.
+        days:
+          title: Delay in days
+          type: integer
+          required: true
+          description: Whole days of slip.
+        interventionId:
+          title: Intervention id
+          type: string
+          required: true
+          description: escalate, add-engineer or descope (from list-interventions).
+
+  # ── Functions ───────────────────────────────────────────────────────────
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: lifecycle
+      handler: index.lifecycle
+    - key: action-find-target
+      handler: index.findTarget
+    - key: action-simulate
+      handler: index.simulate
+    - key: action-interventions
+      handler: index.interventions
+    - key: action-stalled
+      handler: index.stalled
+    - key: action-path
+      handler: index.explainPath
+    - key: action-capacity
+      handler: index.capacity
+    - key: action-draft-jira
+      handler: index.draftJira
+
+  # Seed the demo workspace on install/upgrade. snapshot.get also seeds lazily,
+  # so a missed event can't leave a site with an empty app.
+  trigger:
+    - key: on-install
+      function: lifecycle
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+
+resources:
+  - key: main
+    path: static/app
+    tunnel:
+      port: 5173 # client/vite.config.ts server.port
+
+permissions:
+  scopes:
+    - storage:app
+    # Jira: read issues/history/links, create approved interventions, resolve users.
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    # Confluence: read decision records, publish reports.
+    - read:confluence-content.all
+    - read:confluence-space.summary
+    - search:confluence
+    - write:confluence-content
+  content:
+    styles:
+      - 'unsafe-inline' # motion, recharts and @xyflow/react set inline styles at runtime

@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+import { createActions } from '../src/actions'
+import { setup } from './fakes'
+
+const actions = () => createActions(setup().deps)
+
+describe('Rovo actions', () => {
+  it('find-target resolves plain words and Jira keys to ids', async () => {
+    const a = actions()
+    const r = (await a.findTarget({ query: 'Auth Session Rewrite' })) as any
+    expect(r.matches[0]).toMatchObject({ id: 'e-auth', kind: 'project' })
+    const byKey = (await a.findTarget({ query: 'what about PLAT-101?' })) as any
+    expect(byKey.matches[0].id).toBe('PLAT-101')
+    const none = (await a.findTarget({ query: 'zzzz' })) as any
+    expect(none.matches).toEqual([])
+  })
+
+  it('simulate-delay returns pre-formatted figures with their formulas — nothing to compute', async () => {
+    const r = (await actions().simulate({ targetId: 'e-erp-core', days: 15 })) as any
+    expect(r.totals.cost).toBe('$525,000')
+    expect(r.calculations.some((c: any) => c.formula === '15 days × $35,000/day = $525,000')).toBe(true)
+    expect(r.headline).toMatch(/^\$[\d,]+ exposure from a 15-day slip/)
+    // Every money value is already a string; the agent never sees a raw number to manipulate.
+    for (const v of Object.values(r.totals)) expect(typeof v).toBe('string')
+  })
+
+  it('accepts days as a string, since tool inputs arrive loosely typed', async () => {
+    const r = (await actions().simulate({ targetId: 'e-erp-core', days: '15' })) as any
+    expect(r.delayDays).toBe(15)
+  })
+
+  it('gives the agent an actionable error instead of failing', async () => {
+    const a = actions()
+    expect(await a.simulate({ targetId: 'Auth Session Rewrite', days: 14 })).toMatchObject({
+      error: expect.stringMatching(/Call find-target first/),
+      figuresAvailable: false,
+    })
+    expect(await a.simulate({ targetId: 'e-auth', days: -3 })).toMatchObject({ error: expect.stringMatching(/whole number/) })
+  })
+
+  it('list-stalled-decisions reproduces the pinned $2.1M with each formula', async () => {
+    const r = (await actions().stalled({})) as any
+    expect(r).toMatchObject({ thresholdDays: 14, count: 7, totalDeferred: '$2,100,000' })
+    expect(r.decisions[0].formula).toMatch(/× \$[\d,]+\/day/)
+  })
+
+  it('list-interventions recommends one option and explains what it avoids', async () => {
+    const r = (await actions().interventions({ targetId: 'e-erp-core', days: 15 })) as any
+    expect(r.options.filter((o: any) => o.recommended)).toHaveLength(1)
+    // The pinned scenario: escalating recovers 10 days and avoids $350,000.
+    expect(r.options.find((o: any) => o.id === 'escalate')).toMatchObject({ daysRecovered: 10, exposureAvoided: '$350,000' })
+  })
+
+  it('explain-path walks the dependency chain with sources', async () => {
+    const r = (await actions().explainPath({ fromId: 'e-auth', toId: 'g-revenue' })) as any
+    expect(r.connected).toBe(true)
+    expect(r.steps.at(-1).to).toBe('Grow digital revenue $5M')
+    expect(r.steps.every((s: any) => ['jira', 'confluence', 'ai-inferred'].includes(s.source))).toBe(true)
+  })
+
+  it('draft-jira-action only ever drafts', async () => {
+    const r = (await actions().draftJira({ targetId: 'e-erp-core', days: 15, interventionId: 'escalate' })) as any
+    expect(r.draftOnly).toBe(true)
+    expect(r.createsNothing).toMatch(/Nothing has been created/)
+    expect(r.draft.summary).toMatch(/^Escalation:/)
+  })
+
+  it('team-capacity flags teams over the threshold', async () => {
+    const r = (await actions().capacity({})) as any
+    expect(r.warningThresholdPct).toBe(100)
+    expect(r.teams[0].plannedCapacityPct).toBeGreaterThanOrEqual(r.teams.at(-1).plannedCapacityPct)
+  })
+})

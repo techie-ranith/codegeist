@@ -1,0 +1,248 @@
+/**
+ * Assembles one installation's workspace: config, org, state and name directory.
+ *
+ * Demo mode: the seeded ImpactMesh workspace from Forge Storage, on the frozen
+ * demo clock, so the $2.1M story and the pinned figures hold exactly.
+ *
+ * Live mode: Jira is authoritative for issues, Confluence for decision prose, and
+ * Forge Storage for everything Atlassian has no field for (relationships,
+ * financial inputs, rules, reports, decision value metadata). The pull is bounded
+ * by `config.projectKeys` / `maxIssues` and cached for five minutes, because a
+ * resolver has 25 seconds and every module mounts its own iframe.
+ */
+import type { AppConfig } from './config'
+import { notConfigured } from './errors'
+import type { ConfluenceClient } from './product/confluence'
+import type { JiraClient } from './product/jira'
+import { mapDecision, type DecisionMeta } from './product/mapDecision'
+import { epicIdFor, mapIssue, referencedAccounts, searchFields, type IssueMeta } from './product/mapIssue'
+import { SEED_ORG, type Org } from './shared/data/org'
+import type { Decision, Epic, Initiative, Issue, Person, TeamId } from './shared/data/types'
+import type { WorkspaceState } from './shared/services/store.core'
+import { K, LIVE_CACHE_TTL_MS } from './storage/keys'
+import { MAX_VALUE_BYTES, type KV } from './storage/kv'
+import { loadWorkspace } from './storage/repo'
+import { isSeeded, seedWorkspace } from './storage/seed'
+
+export type EpicRef = { key: string; title: string; teamId: TeamId }
+
+export type LiveData = {
+  at: string
+  issues: Issue[]
+  decisions: Decision[]
+  names: Record<string, string>
+  epics: Record<string, EpicRef>
+}
+
+export type Tenant = {
+  config: AppConfig
+  org: Org
+  state: WorkspaceState
+  directory: Record<string, string>
+  /** True when this call seeded the demo workspace (first use). */
+  justSeeded: boolean
+  live?: { at: string; issues: number; decisions: number }
+}
+
+export type TenantDeps = {
+  kv: KV
+  jira: () => JiraClient
+  confluence: () => ConfluenceClient
+  now: () => Date
+}
+
+export async function loadTenant(
+  deps: TenantDeps,
+  opts: { config: AppConfig; siteUrl?: string; actorId?: string; fresh?: boolean },
+): Promise<Tenant> {
+  const { kv } = deps
+  const now = deps.now()
+  // Lazy seed: covers the case where the install trigger never ran.
+  const seededNow = (await isSeeded(kv)) ? false : await seedWorkspace(kv, { siteUrl: opts.siteUrl, by: opts.actorId ?? 'system', now })
+
+  const [state, directory] = await Promise.all([loadWorkspace(kv), kv.get<Record<string, string>>(K.directory)])
+  const today = opts.config.clock === 'live' ? now.toISOString().slice(0, 10) : SEED_ORG.today
+  let org: Org = { ...SEED_ORG, today }
+
+  if (opts.config.mode !== 'live') {
+    return { config: opts.config, org, state, directory: directory ?? {}, justSeeded: seededNow }
+  }
+
+  const live = await liveData(deps, opts.config, state.rules.stallThresholdDays, today, opts.fresh ?? false)
+  org = withLiveOrg(org, live)
+  return {
+    config: opts.config,
+    org,
+    state: { ...state, issues: live.issues, decisions: live.decisions },
+    directory: { ...(directory ?? {}), ...live.names },
+    justSeeded: seededNow,
+    live: { at: live.at, issues: live.issues.length, decisions: live.decisions.length },
+  }
+}
+
+// ── Live pull ──────────────────────────────────────────────────────────────
+
+async function liveData(deps: TenantDeps, config: AppConfig, stallThresholdDays: number, today: string, fresh: boolean): Promise<LiveData> {
+  if (!config.projectKeys.length) {
+    throw notConfigured('Live mode needs at least one Jira project. Add one in Admin → Connections, or switch back to demo mode.')
+  }
+  const now = deps.now()
+  if (!fresh) {
+    const cached = await readCache(deps.kv)
+    if (cached && now.getTime() - Date.parse(cached.at) < LIVE_CACHE_TTL_MS) return cached
+  }
+
+  const jira = deps.jira()
+  const [issueMeta, decisionMeta] = await Promise.all([
+    deps.kv.get<Record<string, IssueMeta>>(K.issueMeta),
+    deps.kv.get<Record<string, DecisionMeta>>(K.decisionMeta),
+  ])
+  const ctx = {
+    today,
+    projectTeam: config.projectTeam,
+    blockedStatusNames: config.blockedStatusNames,
+    fields: config.fields,
+    // Lets a site that mirrors the demo's epic keys keep its curated relationships.
+    epicIdByKey: new Map(SEED_ORG.epics.map((e) => [e.key, e.id])),
+    meta: issueMeta ?? {},
+  }
+
+  const jql = `project in (${config.projectKeys.map((k) => `"${k}"`).join(', ')}) ORDER BY updated DESC`
+  const raw = await jira.search(jql, searchFields(ctx), config.maxIssues)
+  const histories = await jira.changelogs(raw.map((i) => i.key))
+  const issues = raw.map((i) => mapIssue(i, histories[i.key] ?? [], ctx))
+
+  // Epics the app doesn't know yet, named from the parent field Jira returned.
+  const epics: Record<string, EpicRef> = {}
+  for (const i of raw) {
+    const projectKey = i.fields.project?.key ?? i.key.split('-')[0]
+    const parent = i.fields.parent
+    const id = epicIdFor(parent?.key, projectKey, ctx)
+    if (SEED_ORG.epics.some((e) => e.id === id) || epics[id]) continue
+    epics[id] = {
+      key: parent?.key ?? projectKey,
+      title: parent?.fields?.summary ?? `${projectKey} work without an epic`,
+      teamId: config.projectTeam[projectKey] ?? 'platform',
+    }
+  }
+
+  let decisions: Decision[] = []
+  if (config.decisionSpaceKeys.length) {
+    const { pages, wikiBase } = await deps.confluence().decisionPages(config.decisionSpaceKeys, config.decisionLabels, 100)
+    const issueStatus = new Map(issues.map((i) => [i.key, i.status]))
+    decisions = pages.map((p) => mapDecision(p, { today, wikiBase, stallThresholdDays, issueStatus, meta: decisionMeta ?? {} }))
+  }
+
+  const accountIds = [...new Set([...referencedAccounts(issues), ...decisions.map((d) => d.ownerId)])].filter(
+    (id) => id && id !== 'system',
+  )
+  const users = accountIds.length ? await jira.usersBulk(accountIds) : []
+  const names = Object.fromEntries(users.map((u) => [u.accountId, u.displayName]))
+
+  const data: LiveData = { at: now.toISOString(), issues, decisions, names, epics }
+  await writeCache(deps.kv, data)
+  return data
+}
+
+/** Adds the synthetic epics/initiative and the people the live pull referenced, so every lookup resolves. */
+export function withLiveOrg(org: Org, live: LiveData): Org {
+  const LIVE_INITIATIVE = 'i-live'
+  const epics: Epic[] = Object.entries(live.epics).map(([id, ref]) => {
+    const mine = live.issues.filter((i) => i.epicId === id)
+    const starts = mine.map((i) => i.startDate).sort()
+    const dues = mine.map((i) => i.dueDate).sort()
+    const blocked = mine.some((i) => i.status === 'blocked')
+    return {
+      id,
+      key: ref.key,
+      title: ref.title,
+      initiativeId: LIVE_INITIATIVE,
+      teamId: ref.teamId,
+      ownerId: '',
+      openTickets: mine.filter((i) => i.status !== 'done').length,
+      totalTickets: mine.length,
+      health: blocked ? 'attention' : 'info',
+      grade: blocked ? 'C' : 'B',
+      startDate: starts[0] ?? org.today,
+      dueDate: dues.at(-1) ?? org.today,
+    }
+  })
+  const initiatives: Initiative[] = epics.length
+    ? [
+        ...org.initiatives,
+        {
+          id: LIVE_INITIATIVE,
+          title: 'Work in Jira',
+          portfolio: 'Delivery Portfolio',
+          ownerId: '',
+          teamId: 'platform',
+          goalIds: [],
+          epicIds: epics.map((e) => e.id),
+          health: epics.some((e) => e.health === 'attention') ? 'attention' : 'info',
+          grade: 'B',
+        },
+      ]
+    : org.initiatives
+
+  const known = new Set(org.people.map((p) => p.id))
+  const people: Person[] = Object.entries(live.names)
+    .filter(([id]) => !known.has(id))
+    .map(([id, name]) => ({
+      id,
+      name,
+      initials: name
+        .split(/\s+/)
+        .map((w) => w[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase(),
+      role: 'Atlassian user',
+      teamId: live.issues.find((i) => i.assigneeId === id)?.teamId ?? 'platform',
+    }))
+
+  return { ...org, epics: [...org.epics, ...epics], initiatives, people: [...org.people, ...people] }
+}
+
+// ── Cache, chunked to respect the 240 KiB per-value ceiling ─────────────────
+
+type CacheHead = { at: string; parts: number; names: Record<string, string>; epics: Record<string, EpicRef> }
+type CachePart = { issues: Issue[]; decisions: Decision[] }
+
+const partKey = (n: number) => `${K.liveCache}:${n}`
+const SAFE_BYTES = Math.floor(MAX_VALUE_BYTES * 0.8)
+
+async function readCache(kv: KV): Promise<LiveData | null> {
+  const head = await kv.get<CacheHead>(K.liveCache)
+  if (!head) return null
+  const parts = await kv.getMany<CachePart>(Array.from({ length: head.parts }, (_, i) => partKey(i)))
+  if (parts.size !== head.parts) return null
+  const all = [...parts.values()]
+  return { at: head.at, names: head.names, epics: head.epics, issues: all.flatMap((p) => p.issues), decisions: all.flatMap((p) => p.decisions) }
+}
+
+async function writeCache(kv: KV, data: LiveData) {
+  const parts: CachePart[] = []
+  let cur: CachePart = { issues: [], decisions: [] }
+  let size = 0
+  const push = (kind: 'issues' | 'decisions', item: Issue | Decision) => {
+    const bytes = Buffer.byteLength(JSON.stringify(item))
+    if (size + bytes > SAFE_BYTES && (cur.issues.length || cur.decisions.length)) {
+      parts.push(cur)
+      cur = { issues: [], decisions: [] }
+      size = 0
+    }
+    ;(cur[kind] as (Issue | Decision)[]).push(item)
+    size += bytes
+  }
+  for (const i of data.issues) push('issues', i)
+  for (const d of data.decisions) push('decisions', d)
+  parts.push(cur)
+  await kv.setMany([
+    ...parts.map((value, n) => ({ key: partKey(n), value })),
+    { key: K.liveCache, value: { at: data.at, parts: parts.length, names: data.names, epics: data.epics } satisfies CacheHead },
+  ])
+}
+
+export async function clearLiveCache(kv: KV) {
+  await kv.delete(K.liveCache)
+}
