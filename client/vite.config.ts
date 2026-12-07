@@ -17,5 +17,8 @@ export default defineConfig(({ command }) => ({
   server: {
     // Must match `resources[].tunnel.port` in ../server/manifest.yml for `forge tunnel`.
     port: 5173,
+    // Fail instead of silently moving to 5174: the tunnel only ever proxies 5173,
+    // and the Forge CLI crashes when that proxy finds nothing listening.
+    strictPort: true,
   },
 }))

@@ -9,4 +9,6 @@ client/dist
 server/src/shared/
 # Built Custom UI (npm run build:ui)
 server/static/
+# forge tunnel / deploy build output
+server/.forge/
  
