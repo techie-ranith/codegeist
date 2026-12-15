@@ -35,8 +35,12 @@ export const K = {
   /** App-owned metadata joined onto live Jira issues / Confluence decisions. */
   issueMeta: 'v1:issuemeta',
   decisionMeta: 'v1:decisionmeta',
-  /** Last live Jira/Confluence pull. */
+  /** Retired: the old site-wide live cache. Only deleted now, never read. */
   liveCache: 'v1:cache:live',
+  /** Bumped to invalidate every user's live cache at once. */
+  liveCacheGeneration: 'v1:cache:live-gen',
+  /** A user's last live Jira/Confluence pull — per user, because it is read as that user. */
+  liveCacheFor: (accountId: string) => `v1:cache:user:${accountId}`,
 
   audit: (profileId: string) => `v1:audit:${profileId}`,
   reportSnapshot: (reportId: string) => `v1:report:${reportId}`,

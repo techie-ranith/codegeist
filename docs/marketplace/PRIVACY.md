@@ -56,8 +56,9 @@ Stored data:
   people who have made a change, so activity entries can be attributed.
 - **Your saved scenarios** — simulations you chose to keep, stored under your
   account id.
-- **A short-lived cache** — the last pull of Jira issues and Confluence pages,
-  refreshed every five minutes.
+- **A short-lived cache** — your last pull of Jira issues and Confluence pages,
+  stored under your account id and refreshed every five minutes. It holds only
+  what your own Atlassian permissions let you see, and is never shown to anyone else.
 
 We store no email addresses, no passwords, no API tokens and no payment details.
 Atlassian account ids are opaque identifiers, not contact information.

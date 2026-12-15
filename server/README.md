@@ -24,6 +24,20 @@ Then, as a Jira administrator, go to **Admin → Connections** in the app and se
 
 Live mode (real issues and decision pages instead of the demo data) is on the same tab.
 
+## Production
+
+```sh
+npm run deploy:prod       # same gate as `deploy` (build, typecheck, tests, manifest check, lint), then production
+forge install -e production --site <your-site>.atlassian.net --product jira
+forge install -e production --site <your-site>.atlassian.net --product confluence
+forge logs -e production  # resolver and Rovo action errors, tagged [impactmesh]
+```
+
+Only the first install per site and product needs `forge install`. Later deploys
+upgrade installed sites automatically, unless a release adds scopes, in which case
+site admins must approve the upgrade. The full Marketplace path is in
+`../docs/marketplace/RELEASE.md`.
+
 ## Seeding a site for live mode
 
 `scripts/seed-atlassian.mjs` writes the demo workspace into real Jira and Confluence

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createActions } from '../src/actions'
-import { setup } from './fakes'
+import { K } from '../src/storage/keys'
+import { ALICE, BOB, fakeJira, setup } from './fakes'
 
 const actions = () => createActions(setup().deps)
 
@@ -69,5 +70,29 @@ describe('Rovo actions', () => {
     const r = (await actions().capacity({})) as any
     expect(r.warningThresholdPct).toBe(100)
     expect(r.teams[0].plannedCapacityPct).toBeGreaterThanOrEqual(r.teams.at(-1).plannedCapacityPct)
+  })
+})
+
+describe('Rovo actions in live mode', () => {
+  const issue = (key: string) => ({
+    id: key,
+    key,
+    fields: { summary: key, issuetype: { name: 'Task' }, status: { statusCategory: { key: 'new' } }, project: { key: 'OPS' }, issuelinks: [] },
+  })
+
+  it("cache live data under the calling user, never a shared key", async () => {
+    const { deps, kv, jira } = setup({ jira: fakeJira({ issues: [issue('OPS-2')] }) })
+    await kv.set(K.config, { mode: 'live', projectKeys: ['OPS'] })
+    const a = createActions(deps)
+
+    await a.capacity({}, { principal: { accountId: ALICE } })
+    expect(await kv.get(K.liveCacheFor(ALICE))).toBeTruthy()
+    expect(await kv.get(K.liveCache)).toBeUndefined()
+
+    // With no known caller there is nothing safe to cache.
+    jira.issues = [issue('OPS-2'), issue('OPS-7')]
+    await a.capacity({})
+    expect(await kv.get(K.liveCacheFor(BOB))).toBeUndefined()
+    expect(((await kv.get<{ parts: number }>(K.liveCacheFor(ALICE))) ?? { parts: 0 }).parts).toBe(1)
   })
 })

@@ -19,7 +19,7 @@ import { epicIdFor, mapIssue, referencedAccounts, searchFields, type IssueMeta }
 import { SEED_ORG, type Org } from './shared/data/org'
 import type { Decision, Epic, Initiative, Issue, Person, TeamId } from './shared/data/types'
 import type { WorkspaceState } from './shared/services/store.core'
-import { K, LIVE_CACHE_TTL_MS } from './storage/keys'
+import { K, LIVE_CACHE_TTL_MS, assertKeyPart } from './storage/keys'
 import { MAX_VALUE_BYTES, type KV } from './storage/kv'
 import { loadWorkspace } from './storage/repo'
 import { isSeeded, seedWorkspace } from './storage/seed'
@@ -68,7 +68,7 @@ export async function loadTenant(
     return { config: opts.config, org, state, directory: directory ?? {}, justSeeded: seededNow }
   }
 
-  const live = await liveData(deps, opts.config, state.rules.stallThresholdDays, today, opts.fresh ?? false)
+  const live = await liveData(deps, opts.config, state.rules.stallThresholdDays, today, opts.fresh ?? false, opts.actorId)
   org = withLiveOrg(org, live)
   return {
     config: opts.config,
@@ -82,13 +82,28 @@ export async function loadTenant(
 
 // ── Live pull ──────────────────────────────────────────────────────────────
 
-async function liveData(deps: TenantDeps, config: AppConfig, stallThresholdDays: number, today: string, fresh: boolean): Promise<LiveData> {
+/**
+ * Jira and Confluence are read as the calling user, so what one person may see is
+ * not what another may: the cache is per account. Without a known caller there is
+ * nothing safe to share, so the pull is neither read from nor written to a cache.
+ */
+async function liveData(
+  deps: TenantDeps,
+  config: AppConfig,
+  stallThresholdDays: number,
+  today: string,
+  fresh: boolean,
+  accountId: string | undefined,
+): Promise<LiveData> {
   if (!config.projectKeys.length) {
     throw notConfigured('Live mode needs at least one Jira project. Add one in Admin → Connections, or switch back to demo mode.')
   }
   const now = deps.now()
-  if (!fresh) {
-    const cached = await readCache(deps.kv)
+  const owner = accountId && accountId !== 'system' ? accountId : undefined
+  if (owner) assertKeyPart(owner, 'account id')
+  const generation = owner ? ((await deps.kv.get<string>(K.liveCacheGeneration)) ?? '0') : '0'
+  if (owner && !fresh) {
+    const cached = await readCache(deps.kv, owner, generation)
     if (cached && now.getTime() - Date.parse(cached.at) < LIVE_CACHE_TTL_MS) return cached
   }
 
@@ -140,7 +155,7 @@ async function liveData(deps: TenantDeps, config: AppConfig, stallThresholdDays:
   const names = Object.fromEntries(users.map((u) => [u.accountId, u.displayName]))
 
   const data: LiveData = { at: now.toISOString(), issues, decisions, names, epics }
-  await writeCache(deps.kv, data)
+  if (owner) await writeCache(deps.kv, owner, generation, data)
   return data
 }
 
@@ -203,24 +218,29 @@ export function withLiveOrg(org: Org, live: LiveData): Org {
   return { ...org, epics: [...org.epics, ...epics], initiatives, people: [...org.people, ...people] }
 }
 
-// ── Cache, chunked to respect the 240 KiB per-value ceiling ─────────────────
+// ── Per-user cache, chunked to respect the 240 KiB per-value ceiling ────────
+//
+// Invalidation is site-wide: clearLiveCache() bumps a generation counter, and a
+// head written under an older generation is a miss. Stale entries are simply
+// overwritten by that user's next pull.
 
-type CacheHead = { at: string; parts: number; names: Record<string, string>; epics: Record<string, EpicRef> }
+type CacheHead = { at: string; generation: string; parts: number; names: Record<string, string>; epics: Record<string, EpicRef> }
 type CachePart = { issues: Issue[]; decisions: Decision[] }
 
-const partKey = (n: number) => `${K.liveCache}:${n}`
+const headKey = (accountId: string) => K.liveCacheFor(accountId)
+const partKey = (accountId: string, n: number) => `${K.liveCacheFor(accountId)}:${n}`
 const SAFE_BYTES = Math.floor(MAX_VALUE_BYTES * 0.8)
 
-async function readCache(kv: KV): Promise<LiveData | null> {
-  const head = await kv.get<CacheHead>(K.liveCache)
-  if (!head) return null
-  const parts = await kv.getMany<CachePart>(Array.from({ length: head.parts }, (_, i) => partKey(i)))
+async function readCache(kv: KV, accountId: string, generation: string): Promise<LiveData | null> {
+  const head = await kv.get<CacheHead>(headKey(accountId))
+  if (!head || head.generation !== generation) return null
+  const parts = await kv.getMany<CachePart>(Array.from({ length: head.parts }, (_, i) => partKey(accountId, i)))
   if (parts.size !== head.parts) return null
   const all = [...parts.values()]
   return { at: head.at, names: head.names, epics: head.epics, issues: all.flatMap((p) => p.issues), decisions: all.flatMap((p) => p.decisions) }
 }
 
-async function writeCache(kv: KV, data: LiveData) {
+async function writeCache(kv: KV, accountId: string, generation: string, data: LiveData) {
   const parts: CachePart[] = []
   let cur: CachePart = { issues: [], decisions: [] }
   let size = 0
@@ -238,11 +258,17 @@ async function writeCache(kv: KV, data: LiveData) {
   for (const d of data.decisions) push('decisions', d)
   parts.push(cur)
   await kv.setMany([
-    ...parts.map((value, n) => ({ key: partKey(n), value })),
-    { key: K.liveCache, value: { at: data.at, parts: parts.length, names: data.names, epics: data.epics } satisfies CacheHead },
+    ...parts.map((value, n) => ({ key: partKey(accountId, n), value })),
+    {
+      key: headKey(accountId),
+      value: { at: data.at, generation, parts: parts.length, names: data.names, epics: data.epics } satisfies CacheHead,
+    },
   ])
 }
 
+/** Invalidates every user's cached pull (config changed, demo reset). */
 export async function clearLiveCache(kv: KV) {
+  await kv.set(K.liveCacheGeneration, new Date().toISOString())
+  // The pre-per-user shared cache, if this site still has one.
   await kv.delete(K.liveCache)
 }

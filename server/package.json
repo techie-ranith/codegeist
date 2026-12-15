@@ -12,13 +12,14 @@
     "test": "npm run sync && node ../tools/vitest.mjs run",
     "lint": "forge lint",
     "deploy": "npm run build && npm run typecheck && npm test && npm run check && forge lint && forge deploy",
+    "deploy:prod": "npm run deploy -- -e production --non-interactive",
     "tunnel": "npm run sync && forge tunnel",
     "check": "node scripts/check-manifest.mjs",
     "seed:atlassian": "node --env-file=.seed.env scripts/seed-atlassian.mjs"
   },
   "dependencies": {
-    "@forge/api": "8.5.0",
-    "@forge/kvs": "2.1.2",
+    "@forge/api": "8.6.0",
+    "@forge/kvs": "2.1.4",
     "@forge/resolver": "2.0.2"
   },
   "devDependencies": {
@@ -26,5 +27,8 @@
     "typescript": "~7.0.2",
     "vitest": "^5.1.0",
     "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "glob": "^14.0.6"
   }
 }

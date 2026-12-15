@@ -47,7 +47,7 @@ install trigger seeded the demo workspace.
 The Marketplace lists the **production** environment, not development.
 
 ```sh
-npm run deploy -- -e production
+npm run deploy:prod
 forge install --site <your-site>.atlassian.net --product jira -e production
 forge install --site <your-site>.atlassian.net --product confluence -e production
 forge eligibility -e production
@@ -64,10 +64,16 @@ Housekeeping that blocks or embarrasses a submission:
       file is still gitignored. The compromised remote shipped a payload that
       read `process.env` and posted to an external host; treat any credential
       that existed on this machine as burned.
-- [ ] **Re-establish version control.** `.git` is gone. Nothing is committed. Get
-      a clean repository on a remote you control before a review asks for a
-      source history — and do not reuse the compromised remote.
-- [ ] Upgrade the Forge CLI (`14.2.0` → `16.0.0`).
+- [x] **Re-establish version control.** A repository exists again (remote
+      `origin`). Confirm that remote is one you control and not the compromised
+      one before a review asks for source history.
+- [x] Dependencies: `npm audit` reports 0 vulnerabilities in `server/` and
+      `client/` (2026-12-10). `glob` and `prosemirror-view` are pinned to patched
+      versions through `overrides`; re-check both when bumping `@forge/*`.
+- [x] Live-data cache is per user. It used to be one site-wide key, which served
+      one user's Jira/Confluence read (made with their permissions) to everyone for
+      five minutes. Covered by tests in `handlers.test.ts` and `actions.test.ts`.
+- [ ] Upgrade the Forge CLI (`14.2.0` → `16.1.0`): `npm install -g @forge/cli@latest`.
 - [ ] Decide free vs paid and make `app.licensing.enabled` match the listing.
 - [ ] Fill in every `[BRACKET]` in `EULA.md`, `SUPPORT.md` and `LISTING.md`,
       including the governing-law jurisdiction.
@@ -75,9 +81,9 @@ Housekeeping that blocks or embarrasses a submission:
 - [ ] Host `PRIVACY.md`, `EULA.md`, `SUPPORT.md` and `SECURITY.md` at stable
       public URLs. The listing form requires URLs, not files.
 - [ ] Produce the visual assets listed in `LISTING.md`.
-- [ ] Fix the orphaned route: `ROUTES.impactChain` (`/dashboards/impact-chain`)
-      has no entry in `LeftRail.tsx`, so it is unreachable in the UI. Either add
-      the rail item or remove the route before a reviewer finds it.
+- [x] `ROUTES.impactChain` (`/dashboards/impact-chain`) has no `LeftRail.tsx`
+      entry, but it is reachable: the dashboard tabs in `PageFrame.tsx`, Home and
+      Admin all link to it.
 
 ## Stage 4 — partner account and listing
 

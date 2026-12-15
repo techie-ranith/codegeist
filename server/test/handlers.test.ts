@@ -383,6 +383,29 @@ describe('live mode', () => {
     expect((await h['snapshot.get']({ fresh: true }, ctx())).state.issues).toHaveLength(2)
   })
 
+  it("never serves one user's cached pull to another, since each pull is read as its user", async () => {
+    const jira = fakeJira({ issues: [issue('OPS-2')] })
+    const { deps, kv, ctx } = setup({ jira })
+    await kv.set(K.config, { mode: 'live', projectKeys: ['OPS'] })
+    const h = createHandlers(deps)
+    expect((await h.boot(null, ctx(ALICE))).snapshot.state.issues).toHaveLength(1)
+
+    // Bob can see more than Alice. He must get his own pull, not Alice's cache…
+    jira.me = BOB
+    jira.issues = [issue('OPS-2'), issue('OPS-9')]
+    expect((await h.boot(null, ctx(BOB))).snapshot.state.issues).toHaveLength(2)
+    // …and his pull must not leak into Alice's view either.
+    jira.me = ALICE
+    jira.issues = [issue('OPS-2')]
+    jira.issues.push(issue('OPS-5'))
+    expect((await h.boot(null, ctx(ALICE))).snapshot.state.issues.map((i) => i.key)).toEqual(['OPS-2'])
+
+    // An admin config change invalidates every user's cache at once.
+    jira.admins.add(ALICE)
+    await h['admin.setConfig']({ patch: { maxIssues: 100 } }, ctx(ALICE))
+    expect((await h.boot(null, ctx(ALICE))).snapshot.state.issues.map((i) => i.key)).toEqual(['OPS-2', 'OPS-5'])
+  })
+
   it('explains what is missing when live mode has no projects', async () => {
     const { deps, kv, ctx } = setup()
     await kv.set(K.config, { mode: 'live' })

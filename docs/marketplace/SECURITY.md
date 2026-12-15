@@ -58,7 +58,8 @@ before being used in a key.
 See `PRIVACY.md` for the full inventory. In short: configuration, dependency
 relationships, financial inputs you enter with their audit trail, rules, report
 snapshots, an account-id-to-display-name map, saved simulations, and a five-minute
-cache of the last Jira/Confluence read. No credentials, no email addresses, no
+cache of each user's last Jira/Confluence read, kept per user because each read
+runs with that user's permissions. No credentials, no email addresses, no
 payment data.
 
 ## Scopes requested, and why each is needed

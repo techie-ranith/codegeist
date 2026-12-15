@@ -33,14 +33,17 @@ import { loadTenant } from './tenant'
 
 type ActionPayload = Record<string, unknown> & { context?: Record<string, unknown> }
 type ActionResult = Record<string, unknown>
+/** Forge's second argument to a function: who is calling. */
+export type Runtime = { principal?: { accountId?: string } }
 
 const label = (id: string) => describeNode(id)?.label ?? id
 
-async function prepare(deps: Deps, payload: ActionPayload) {
+async function prepare(deps: Deps, payload: ActionPayload, runtime: Runtime | undefined) {
   const ctx = payload.context ?? {}
   const siteUrl = typeof ctx.siteUrl === 'string' ? ctx.siteUrl : undefined
   const config = await loadConfig(deps.kv)
-  const tenant = await loadTenant(deps, { config, siteUrl })
+  // Live data is read as this user, so it is cached as this user too.
+  const tenant = await loadTenant(deps, { config, siteUrl, actorId: runtime?.principal?.accountId })
   loadEngine({ state: tenant.state, org: tenant.org, actor: { id: 'rovo', name: 'Rovo' }, siteUrl, directory: tenant.directory })
   return { siteUrl, config }
 }
@@ -71,9 +74,9 @@ async function guarded(deps: Deps, name: string, fn: () => Promise<ActionResult>
 
 export function createActions(deps: Deps) {
   return {
-    findTarget: (payload: ActionPayload) =>
+    findTarget: (payload: ActionPayload, runtime?: Runtime) =>
       guarded(deps, 'find-target', async () => {
-        await prepare(deps, payload)
+        await prepare(deps, payload, runtime)
         const query = String(payload.query ?? '')
         const matches = findTarget(query, 5)
         return {
@@ -83,9 +86,9 @@ export function createActions(deps: Deps) {
         }
       }),
 
-    simulate: (payload: ActionPayload) =>
+    simulate: (payload: ActionPayload, runtime?: Runtime) =>
       guarded(deps, 'simulate-delay', async () => {
-        await prepare(deps, payload)
+        await prepare(deps, payload, runtime)
         const targetId = requireTarget(payload.targetId)
         const d = days(payload.days)
         const includeAi = typeof payload.includeAiInferred === 'boolean' ? payload.includeAiInferred : rulesNow().includeAiInferredInSimulation
@@ -118,9 +121,9 @@ export function createActions(deps: Deps) {
         }
       }),
 
-    interventions: (payload: ActionPayload) =>
+    interventions: (payload: ActionPayload, runtime?: Runtime) =>
       guarded(deps, 'list-interventions', async () => {
-        await prepare(deps, payload)
+        await prepare(deps, payload, runtime)
         const targetId = requireTarget(payload.targetId)
         const d = days(payload.days)
         return {
@@ -142,9 +145,9 @@ export function createActions(deps: Deps) {
         }
       }),
 
-    stalled: (payload: ActionPayload) =>
+    stalled: (payload: ActionPayload, runtime?: Runtime) =>
       guarded(deps, 'list-stalled-decisions', async () => {
-        await prepare(deps, payload)
+        await prepare(deps, payload, runtime)
         const summary = deferredSummaryNow()
         const stalled = decisionsNow()
           .filter((d) => d.deferred)
@@ -166,9 +169,9 @@ export function createActions(deps: Deps) {
         }
       }),
 
-    explainPath: (payload: ActionPayload) =>
+    explainPath: (payload: ActionPayload, runtime?: Runtime) =>
       guarded(deps, 'explain-path', async () => {
-        await prepare(deps, payload)
+        await prepare(deps, payload, runtime)
         const fromId = requireTarget(payload.fromId)
         const toId = String(payload.toId ?? '').trim()
         if (!describeNode(toId)) throw new Error(`“${toId}” is not a known id. Call find-target first.`)
@@ -198,9 +201,9 @@ export function createActions(deps: Deps) {
         }
       }),
 
-    capacity: (payload: ActionPayload) =>
+    capacity: (payload: ActionPayload, runtime?: Runtime) =>
       guarded(deps, 'team-capacity', async () => {
-        await prepare(deps, payload)
+        await prepare(deps, payload, runtime)
         const threshold = rulesNow().capacityWarningPct
         return {
           warningThresholdPct: threshold,
@@ -216,9 +219,9 @@ export function createActions(deps: Deps) {
         }
       }),
 
-    draftJira: (payload: ActionPayload) =>
+    draftJira: (payload: ActionPayload, runtime?: Runtime) =>
       guarded(deps, 'draft-jira-action', async () => {
-        await prepare(deps, payload)
+        await prepare(deps, payload, runtime)
         const targetId = requireTarget(payload.targetId)
         const d = days(payload.days)
         const id = String(payload.interventionId ?? '')
