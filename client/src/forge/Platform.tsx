@@ -31,7 +31,8 @@ export type Platform = {
   refresh: (fresh?: boolean) => Promise<void>
   /** Calls a resolver (Forge only). */
   call: <T>(key: string, payload?: unknown) => Promise<T>
-  openInRovo: (prompt: string) => void
+  /** Opens Rovo chat on the ImpactMesh Impact Analyst agent, optionally with a question. Rejects if Rovo can't open. */
+  openInRovo: (prompt?: string) => Promise<void>
 }
 
 const WEB: Platform = {
@@ -46,7 +47,7 @@ const WEB: Platform = {
   },
   refresh: async () => {},
   call: () => Promise.reject(new Error('Server calls are only available in the Forge app.')),
-  openInRovo: () => {},
+  openInRovo: () => Promise.reject(new Error('Rovo is only available in the Forge app.')),
 }
 
 const Ctx = createContext<Platform>(WEB)
@@ -111,9 +112,7 @@ function ForgePlatform({ children }: { children: ReactNode }) {
       },
       refresh,
       call: async <T,>(key: string, payload?: unknown) => (await loadBridge()).call<T>(key, payload),
-      openInRovo: (prompt) => {
-        void loadBridge().then((b) => b.openInRovo(prompt))
-      },
+      openInRovo: async (prompt) => (await loadBridge()).openInRovo(prompt),
     }
   }, [booted, refresh])
 

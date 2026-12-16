@@ -121,6 +121,8 @@ export async function rovoAvailable(): Promise<boolean> {
   }
 }
 
-export function openInRovo(prompt: string) {
-  return rovo.open({ type: 'forge', agentKey: AGENT.key, agentName: AGENT.name, prompt })
+/** Opens Rovo chat on the Impact Analyst agent. With no prompt, the agent opens on its conversation starters. */
+export function openInRovo(prompt?: string) {
+  const text = prompt?.trim()
+  return rovo.open({ type: 'forge', agentKey: AGENT.key, agentName: AGENT.name, ...(text ? { prompt: text } : {}) })
 }

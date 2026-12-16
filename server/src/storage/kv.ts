@@ -33,14 +33,21 @@ export function forgeKv(): KV {
       const found = new Map<string, T>()
       for (const part of chunks(keys, BATCH)) {
         const res = await kvs.batchGet<T>(part.map((key) => ({ key })))
-        // Unlike kvs.get(), batchGet reports a key that was never written as a
-        // KEY_NOT_FOUND failure. That is "absent", not an error (e.g. `v1:created`
-        // before anyone creates a Jira issue from the app).
-        const failed = res.failedKeys.filter((f) => f.error?.code !== 'KEY_NOT_FOUND')
-        if (failed.length) {
-          throw new Error(`Storage read failed for ${failed.map((f) => `${f.key} (${f.error?.code ?? 'unknown'}: ${f.error?.message ?? ''})`).join(', ')}`)
-        }
         for (const item of res.successfulKeys) found.set(item.key, item.value)
+        // Unlike kvs.get(), batchGet reports a key that was never written as a
+        // failure (e.g. `v1:created` before anyone creates a Jira issue from the
+        // app). Don't depend on the exact error code: re-read each failed key on
+        // its own. kvs.get() resolves undefined for a missing key and throws only
+        // for a real storage error, which then surfaces with its own message.
+        for (const f of res.failedKeys) {
+          let value: T | undefined
+          try {
+            value = await kvs.get<T>(f.key)
+          } catch (e) {
+            throw new Error(`Storage read failed for ${f.key} (${f.error?.code ?? 'unknown'}: ${f.error?.message ?? ''}): ${(e as Error).message}`)
+          }
+          if (value !== undefined) found.set(f.key, value)
+        }
       }
       return found
     },

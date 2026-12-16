@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowUp, BookOpen, Bot, Flag, Play, Ticket } from 'lucide-react'
 import { PageFrame } from '../components/shell/PageFrame'
-import { AiTag, Button, Card, IllustrativeNote, Money, Pill } from '../components/ui'
+import { AiTag, Button, Card, IllustrativeNote, Money, Pill, useToast } from '../components/ui'
 import { usePlatform } from '../forge/Platform'
 import { FlowGraph } from '../components/graph/FlowGraph'
 import { simulationFlow } from '../components/shared/impactGraph'
@@ -10,17 +10,58 @@ import { SUGGESTED_PROMPTS, ask, type AskAnswer, type AskSource } from '../servi
 import { usd } from '../lib/format'
 import { Link } from 'react-router-dom'
 
-type Turn = { id: string; prompt: string; answer?: AskAnswer; error?: string }
+/** Whether the question was also handed to the Rovo Impact Analyst, and how that went. */
+type RovoStatus = 'sending' | 'sent' | 'failed'
+type Turn = { id: string; prompt: string; answer?: AskAnswer; error?: string; rovo?: RovoStatus }
 
 const SOURCE_ICON = { jira: Ticket, confluence: BookOpen, goal: Flag }
 
+const ROVO_PREF_KEY = 'impactmesh:ask-via-rovo'
+
+function readRovoPref(): boolean {
+  try {
+    return localStorage.getItem(ROVO_PREF_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
+
+function writeRovoPref(on: boolean) {
+  try {
+    localStorage.setItem(ROVO_PREF_KEY, String(on))
+  } catch {
+    /* storage unavailable: the choice lasts for this session */
+  }
+}
+
 export function AskPage() {
   const platform = usePlatform()
+  const toast = useToast()
   const [params] = useSearchParams()
   const [turns, setTurns] = useState<Turn[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const [viaRovoPref, setViaRovoPref] = useState(readRovoPref)
   const end = useRef<HTMLDivElement>(null)
+  // Rovo is connected when the site has it enabled; the user can still opt out per browser.
+  const viaRovo = platform.rovo && viaRovoPref
+
+  const setTurn = (id: string, patch: Partial<Turn>) => setTurns((t) => t.map((x) => (x.id === id ? { ...x, ...patch } : x)))
+
+  const openAnalyst = async (prompt?: string, turnId?: string) => {
+    if (turnId) setTurn(turnId, { rovo: 'sending' })
+    try {
+      await platform.openInRovo(prompt)
+      if (turnId) setTurn(turnId, { rovo: 'sent' })
+    } catch (e) {
+      if (turnId) setTurn(turnId, { rovo: 'failed' })
+      toast({
+        tone: 'error',
+        title: 'Couldn’t open the Rovo Impact Analyst',
+        body: e instanceof Error ? e.message : 'Rovo chat did not open. The answer below is unaffected.',
+      })
+    }
+  }
 
   const send = async (prompt: string) => {
     const text = prompt.trim()
@@ -29,6 +70,9 @@ export function AskPage() {
     setTurns((t) => [...t, { id, prompt: text }])
     setInput('')
     setBusy(true)
+    // Hand the question to the Rovo agent alongside the in-page answer. Both use the
+    // same deterministic engine, so the agent's figures match the card below.
+    if (viaRovo) void openAnalyst(text, id)
     try {
       const answer = await ask(text)
       setTurns((t) => t.map((x) => (x.id === id ? { ...x, answer } : x)))
@@ -60,7 +104,25 @@ export function AskPage() {
             <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Ask ImpactMesh</h1>
             <p className="text-[12px] text-slate-500">Numbers computed by ImpactMesh · explanation by AI</p>
           </div>
-          <AiTag label={platform.forge ? 'Same engine as Rovo' : 'Rovo-style · demo'} className="ml-auto" />
+          <div className="ml-auto flex items-center gap-2">
+            {platform.rovo ? (
+              <>
+                <AiTag label="Connected to Rovo" />
+                <Button
+                  size="xs"
+                  icon={<Bot size={11} />}
+                  title="Open the ImpactMesh Impact Analyst agent in Rovo chat"
+                  onClick={() => void openAnalyst()}
+                >
+                  Open Impact Analyst
+                </Button>
+              </>
+            ) : (
+              <AiTag
+                label={platform.forge ? 'Rovo isn’t enabled on this site' : 'Rovo-style · demo'}
+              />
+            )}
+          </div>
         </div>
 
         <div className="flex-1 space-y-5" aria-live="polite">
@@ -87,10 +149,11 @@ export function AskPage() {
               <div className="flex justify-end">
                 <p className="max-w-[80%] rounded-2xl rounded-br-md bg-slate-900 px-4 py-2.5 text-[13px] text-white">{t.prompt}</p>
               </div>
+              {t.rovo && <RovoLine status={t.rovo} onRetry={() => void openAnalyst(t.prompt, t.id)} />}
               {t.error ? (
                 <Card className="border-rose-200 text-[13px] text-rose-600">{t.error}</Card>
               ) : t.answer ? (
-                <AnswerCard answer={t.answer} />
+                <AnswerCard answer={t.answer} sentToRovo={t.rovo === 'sent'} onRovo={() => void openAnalyst(t.answer!.prompt, t.id)} />
               ) : (
                 <Card className="flex items-center gap-2 text-[12.5px] text-slate-500">
                   <span className="flex gap-1" aria-hidden>
@@ -148,6 +211,20 @@ export function AskPage() {
               <ArrowUp size={16} />
             </button>
           </div>
+          {platform.rovo && (
+            <label className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-slate-600">
+              <input
+                type="checkbox"
+                checked={viaRovoPref}
+                onChange={(e) => {
+                  setViaRovoPref(e.target.checked)
+                  writeRovoPref(e.target.checked)
+                }}
+                className="h-3.5 w-3.5 accent-emerald-600"
+              />
+              Also ask the ImpactMesh Impact Analyst in Rovo chat
+            </label>
+          )}
           <p className="mt-1.5 text-center text-[10.5px] text-slate-400">
             {platform.forge
               ? 'Answers are assembled from your workspace. Every $ figure comes from the deterministic engine and has a formula.'
@@ -159,7 +236,25 @@ export function AskPage() {
   )
 }
 
-function AnswerCard({ answer }: { answer: AskAnswer }) {
+function RovoLine({ status, onRetry }: { status: RovoStatus; onRetry: () => void }) {
+  return (
+    <p className="flex items-center justify-end gap-1.5 text-[11px] text-slate-500">
+      <Bot size={11} className={status === 'failed' ? 'text-rose-500' : 'text-emerald-500'} />
+      {status === 'sending' && 'Sending to the Rovo Impact Analyst…'}
+      {status === 'sent' && 'Sent to the Rovo Impact Analyst. Its reply is in the Rovo chat panel.'}
+      {status === 'failed' && (
+        <>
+          <span className="text-rose-600">Rovo chat didn’t open.</span>
+          <button type="button" onClick={onRetry} className="font-medium text-emerald-700 hover:underline">
+            Try again
+          </button>
+        </>
+      )}
+    </p>
+  )
+}
+
+function AnswerCard({ answer, sentToRovo, onRovo }: { answer: AskAnswer; sentToRovo: boolean; onRovo: () => void }) {
   const platform = usePlatform()
   // Mini-graph shows the first two hops; the full cascade lives in the Simulator.
   const flow = useMemo(() => {
@@ -240,9 +335,9 @@ function AnswerCard({ answer }: { answer: AskAnswer }) {
             icon={<Bot size={11} />}
             className="ml-auto"
             title="Ask the ImpactMesh Impact Analyst agent in Rovo chat. It uses the same engine, so the figures match."
-            onClick={() => platform.openInRovo(answer.prompt)}
+            onClick={onRovo}
           >
-            Continue in Rovo
+            {sentToRovo ? 'Ask again in Rovo' : 'Continue in Rovo'}
           </Button>
         )}
         {answer.simulatorHref && (
