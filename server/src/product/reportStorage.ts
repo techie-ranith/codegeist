@@ -9,6 +9,7 @@
  */
 import type { EvaluatedIntervention, SimulationResult } from '../shared/lib/impact'
 import { usd } from '../shared/lib/format'
+import type { BriefView } from '../shared/services/index'
 
 export type ReportPageInput = {
   title: string
@@ -22,6 +23,8 @@ export type ReportPageInput = {
   interventions: EvaluatedIntervention[]
   labelFor: (id: string) => string
   appUrl?: string
+  /** Set for an executive brief: rendered first, with the simulation below as evidence. */
+  brief?: BriefView
 }
 
 export function esc(s: unknown): string {
@@ -45,9 +48,46 @@ function panel(kind: 'info' | 'note' | 'warning', body: string): string {
   return `<ac:structured-macro ac:name="${kind}"><ac:rich-text-body>${body}</ac:rich-text-body></ac:structured-macro>`
 }
 
+const GOAL_LIGHT = { healthy: 'Green', watch: 'Amber', attention: 'Red', info: 'Grey' } as const
+
+/** The executive part of a brief: headline, the one recommendation, goals. */
+export function renderBriefStorage(b: BriefView): string {
+  const out: string[] = [panel('note', p(b.headline))]
+  const r = b.recommendation
+  if (r) {
+    out.push(
+      h(2, `Recommendation: ${r.title}`),
+      p(r.description),
+      table(
+        ['Time recovered', 'Loss avoided', 'Cost', 'Risk'],
+        [[`${r.daysRecovered} of ${r.slipDays} days`, usd(r.avoided.result), usd(r.cost.result), `${r.risk} — ${r.riskNote}`]],
+      ),
+      p(`How the loss avoided is calculated: ${r.avoided.expression}`),
+    )
+  }
+  out.push(
+    h(2, 'Strategic goals'),
+    table(
+      ['Goal', 'Status', 'Progress', 'Owner', `Exposure if work slips ${b.goals[0]?.exposure.days ?? 30} days`],
+      b.goals.map((g) => [g.title, `${GOAL_LIGHT[g.health]} — ${g.status}`, `${g.progressPct}%`, g.ownerName, usd(g.exposure.total)]),
+    ),
+    h(2, 'Value at risk'),
+    table(
+      ['Component', 'Formula', 'Amount'],
+      [
+        ...b.valueAtRisk.calculations.map((c) => [c.label, c.expression, usd(c.result)]),
+        ['Total', b.valueAtRisk.note ?? '', usd(b.valueAtRisk.total)],
+      ],
+    ),
+    h(2, 'Evidence: the biggest single cause'),
+  )
+  return out.join('')
+}
+
 export function renderReportStorage(r: ReportPageInput): string {
   const res = r.result
   const out: string[] = []
+  if (r.brief) out.push(renderBriefStorage(r.brief))
 
   out.push(
     panel(

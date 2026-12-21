@@ -48,10 +48,10 @@ export function Timeline({ issues, onOpen }: { issues: IssueView[]; onOpen: (key
   const visible = new Set(issues.map((i) => i.key))
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-surface">
       <div className="flex" style={{ minWidth: LABEL_W + width }}>
         {/* Labels */}
-        <div className="sticky left-0 z-10 shrink-0 border-r border-slate-100 bg-white" style={{ width: LABEL_W }}>
+        <div className="sticky left-0 z-10 shrink-0 border-r border-slate-100 bg-surface" style={{ width: LABEL_W }}>
           <div className="h-8 border-b border-slate-100 px-3 py-2 font-mono text-[10px] tracking-[0.14em] text-slate-400 uppercase">Work item</div>
           {model.rows.map((r) =>
             r.kind === 'epic' ? (
@@ -91,14 +91,14 @@ export function Timeline({ issues, onOpen }: { issues: IssueView[]; onOpen: (key
               </marker>
             </defs>
             {model.weeks.map((wx) => (
-              <line key={wx} x1={wx} x2={wx} y1={0} y2={height} stroke="#f1f5f9" />
+              <line key={wx} x1={wx} x2={wx} y1={0} y2={height} style={{ stroke: 'var(--color-slate-100)' }} />
             ))}
             {model.rows.map((r, idx) =>
-              r.kind === 'epic' ? <rect key={`bg-${r.key}`} x={0} y={idx * ROW} width={width} height={ROW} fill="#f8fafc" /> : null,
+              r.kind === 'epic' ? <rect key={`bg-${r.key}`} x={0} y={idx * ROW} width={width} height={ROW} style={{ fill: 'var(--color-slate-50)' }} /> : null,
             )}
             {/* Today */}
-            <line x1={model.x(TODAY)} x2={model.x(TODAY)} y1={0} y2={height} stroke="#0f172a" strokeDasharray="3 3" strokeWidth={1} />
-            <text x={model.x(TODAY) + 4} y={12} fontSize={10} fill="#0f172a" fontFamily="IBM Plex Mono">
+            <line x1={model.x(TODAY)} x2={model.x(TODAY)} y1={0} y2={height} style={{ stroke: 'var(--color-slate-900)' }} strokeDasharray="3 3" strokeWidth={1} />
+            <text x={model.x(TODAY) + 4} y={12} fontSize={10} style={{ fill: 'var(--color-slate-900)' }} fontFamily="IBM Plex Mono">
               today
             </text>
             {/* Dependency arrows */}

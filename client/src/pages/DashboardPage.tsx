@@ -1,7 +1,7 @@
 import { OrgMapWorkspace } from '../components/IntelligenceMap/OrgMapWorkspace'
 import { DashboardsSubNav } from '../components/shell/PageFrame'
 
-/** Impact Map (index of the Dashboards area). Visual design unchanged; chrome comes from AppShell. */
+/** Impact Map: the organisation as one picture. Chrome comes from AppShell. */
 export function DashboardPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">

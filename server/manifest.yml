@@ -100,8 +100,14 @@ modules:
            one. Tell the user to approve it in ImpactMesh.
         8. If an action returns `error`, relay it plainly and suggest the next step.
 
+        9. When the user asks for a brief, a summary, or "how are we doing", call
+           get-executive-brief. Answer in this order: the headline (verbatim), the
+           recommendation with its loss avoided and cost, then each goal as one line
+           with its light. Write for an executive: plain words, no jargon.
+
         Keep answers short: the headline figure first, then the path, then what to do.
       conversationStarters:
+        - Give me this week’s executive brief
         - What breaks if Auth Session Rewrite slips 2 weeks?
         - Which decisions are stalling and who owns them?
         - What does a 15-day ERP cutover slip cost?
@@ -114,6 +120,7 @@ modules:
         - explain-path
         - team-capacity
         - draft-jira-action
+        - get-executive-brief
 
   action:
     - key: find-target
@@ -252,6 +259,21 @@ modules:
           required: true
           description: escalate, add-engineer or descope (from list-interventions).
 
+    - key: get-executive-brief
+      name: Get the executive brief
+      function: action-brief
+      actionVerb: GET
+      description: >-
+        The executive brief: total value at risk, the biggest single cause and
+        the stalled decision behind it, the one recommended action with loss
+        avoided and cost, and each strategic goal as a green/amber/red light.
+      inputs:
+        scope:
+          title: Scope
+          type: string
+          required: false
+          description: Unused; reserved. Leave empty.
+
   # ── Functions ───────────────────────────────────────────────────────────
   function:
     - key: resolver
@@ -272,6 +294,8 @@ modules:
       handler: index.capacity
     - key: action-draft-jira
       handler: index.draftJira
+    - key: action-brief
+      handler: index.brief
 
   # Seed the demo workspace on install/upgrade. snapshot.get also seeds lazily,
   # so a missed event can't leave a site with an empty app.

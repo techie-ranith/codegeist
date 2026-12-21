@@ -60,7 +60,7 @@ export function ExplorePage() {
         <PageHeader label="Explore" title="Search everything ImpactMesh knows" description="Goals, decisions, projects, Jira issues, teams and people — with their relationships." />
         <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
           <div>
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 focus-within:border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-100">
+            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-surface px-3 focus-within:border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-100">
               <Search size={14} className="text-slate-400" />
               <label htmlFor="explore-q" className="sr-only">
                 Search
@@ -99,10 +99,10 @@ export function ExplorePage() {
                           onClick={() => set({ id: r.id })}
                           aria-current={r.id === id}
                           className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition ${
-                            r.id === id ? 'border-emerald-200 bg-emerald-50/60' : 'border-transparent hover:bg-white'
+                            r.id === id ? 'border-emerald-200 bg-emerald-50/60' : 'border-transparent hover:bg-surface'
                           }`}
                         >
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 shadow-sm">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface text-slate-500 shadow-sm">
                             <Icon size={13} />
                           </span>
                           <span className="min-w-0 flex-1">
@@ -229,7 +229,7 @@ function EntityDetailView({ d }: { d: EntityDetail }) {
         <div className="border-b border-slate-100 px-4 py-2.5">
           <p className="font-mono text-[11px] tracking-[0.14em] text-slate-500 uppercase">Relationships</p>
         </div>
-        <div className="h-[340px] bg-[#F4F5F7]">
+        <div className="h-[340px] bg-canvas">
           {all.length ? (
             <FlowGraph nodes={flow.nodes} edges={flow.edges} ariaLabel={`Relationships of ${d.ref.label}`} fitKey={d.ref.id} fitPadding={0.15} />
           ) : (

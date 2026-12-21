@@ -26,10 +26,18 @@ import type { HomeSection } from '../state/personas'
 import { pct, plural, usdShort } from '../lib/format'
 import { ISSUE_STATUS_LABEL } from '../data/issues'
 import { StartGuideButton } from '../guide/GuidePanel'
+import { usePlatform } from '../forge/Platform'
+
+function greeting(): string {
+  const h = new Date().getHours()
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
+}
 
 export function HomePage() {
   const { data, loading, error, reload } = useAsync(getHome, [])
   const { personaConfig } = useAppState()
+  // Week-over-week history is only recorded for the demo workspace; live mode shows today's figure alone.
+  const history = usePlatform().context?.mode !== 'live'
 
   if (loading && !data) {
     return (
@@ -122,7 +130,7 @@ export function HomePage() {
       <div className="mx-auto max-w-[1200px] p-6">
         <PageHeader
           label={`Home · viewing as ${personaConfig.label}`}
-          title={`Good morning, ${person?.name.split(' ')[0] ?? 'there'}`}
+          title={`${greeting()}, ${person?.name.split(' ')[0] ?? 'there'}`}
           actions={<StartGuideButton variant="primary" label="Walk through a real example" />}
           description={
             <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -138,7 +146,7 @@ export function HomePage() {
 
         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
           {kpis.map((k) => (
-            <KpiCard key={k.id} kpi={k} />
+            <KpiCard key={k.id} kpi={k} history={history} />
           ))}
         </div>
 
@@ -148,7 +156,7 @@ export function HomePage() {
   )
 }
 
-function KpiCard({ kpi }: { kpi: KpiView }) {
+function KpiCard({ kpi, history }: { kpi: KpiView; history: boolean }) {
   const good = kpi.delta === 0 ? null : kpi.delta > 0 === kpi.upIsGood
   const DeltaIcon = kpi.delta === 0 ? Minus : kpi.delta > 0 ? ArrowUpRight : ArrowDownRight
   const deltaText = kpi.format === 'usd' ? `${kpi.delta > 0 ? '+' : ''}${kpi.delta}%` : `${kpi.delta > 0 ? '+' : ''}${kpi.delta}`
@@ -165,22 +173,26 @@ function KpiCard({ kpi }: { kpi: KpiView }) {
             {kpi.format === 'pct' ? pct(kpi.value) : kpi.value}
           </span>
         )}
-        <Sparkline
-          data={kpi.trend}
-          label={`${kpi.label} trend over 8 weeks`}
-          color={good === false ? '#F87171' : good ? '#10B981' : '#94A3B8'}
-          width={72}
-          height={26}
-        />
+        {history && (
+          <Sparkline
+            data={kpi.trend}
+            label={`${kpi.label} trend over 8 weeks`}
+            color={good === false ? '#F87171' : good ? '#10B981' : '#94A3B8'}
+            width={72}
+            height={26}
+          />
+        )}
       </div>
-      <p
-        className={`mt-1.5 inline-flex items-center gap-0.5 font-mono text-[10.5px] ${
-          good === null ? 'text-slate-400' : good ? 'text-emerald-600' : 'text-rose-500'
-        }`}
-      >
-        <DeltaIcon size={11} />
-        {deltaText} vs last week
-      </p>
+      {history && (
+        <p
+          className={`mt-1.5 inline-flex items-center gap-0.5 font-mono text-[10.5px] ${
+            good === null ? 'text-slate-400' : good ? 'text-emerald-600' : 'text-rose-500'
+          }`}
+        >
+          <DeltaIcon size={11} />
+          {deltaText} vs last week
+        </p>
+      )}
     </Card>
   )
 }

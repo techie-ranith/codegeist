@@ -90,7 +90,7 @@ function TicketDetail({ issue }: { issue: IssueView }) {
         </div>
       )}
 
-      <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-[12px]">
+      <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-surface p-3.5 text-[12px]">
         <Fact label="Status" icon={CircleDot}>
           <Pill tone={issue.status === 'blocked' ? 'critical' : issue.status === 'done' ? 'healthy' : 'neutral'}>{ISSUE_STATUS_LABEL[issue.status]}</Pill>
           <span className={`ml-2 font-mono text-[11px] ${daysTone(issue.daysInStatus)}`}>{issue.daysInStatus}d</span>
@@ -117,7 +117,7 @@ function TicketDetail({ issue }: { issue: IssueView }) {
 
       <div>
         <SectionLabel className="mb-1.5">Dependencies · upstream → downstream</SectionLabel>
-        <div className="h-[230px] overflow-hidden rounded-xl border border-slate-200 bg-[#F4F5F7]">
+        <div className="h-[230px] overflow-hidden rounded-xl border border-slate-200 bg-canvas">
           <FlowGraph nodes={flow.nodes} edges={flow.edges} controls={false} ariaLabel={`Dependencies of ${issue.key}`} fitKey={issue.key} fitPadding={0.12} />
         </div>
       </div>
@@ -153,7 +153,7 @@ function TicketDetail({ issue }: { issue: IssueView }) {
         <ol className="relative space-y-2.5 border-l border-slate-200 pl-4">
           {[...issue.history].reverse().map((h, i) => (
             <li key={i} className="relative text-[12px]">
-              <span className="absolute top-1.5 -left-[21px] h-2 w-2 rounded-full bg-slate-300 ring-4 ring-[#FAFBFC]" />
+              <span className="absolute top-1.5 -left-[21px] h-2 w-2 rounded-full bg-slate-300 ring-4 ring-canvas-subtle" />
               <p className="font-mono text-[10.5px] text-slate-400">{shortDate(h.date)}</p>
               <p className="text-slate-700">
                 {h.kind === 'created' && <>Created by {personName(h.by)}</>}

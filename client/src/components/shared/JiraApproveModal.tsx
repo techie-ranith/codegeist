@@ -98,7 +98,7 @@ export function JiraApproveModal({
       </dl>
       {!allowed && (
         <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
-          Your ImpactMesh role can’t approve Jira write-back. Ask an ImpactMesh admin for the CTO, PMO or Team Lead role.
+          Your ImpactMesh role can’t approve Jira write-back. Ask an ImpactMesh admin for a role that can approve Jira actions (any role except viewer).
         </p>
       )}
       <p className="mt-3 text-[11px] text-slate-400">

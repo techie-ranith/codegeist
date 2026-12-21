@@ -195,7 +195,7 @@ describe('report storage', () => {
     expect(xhtml).not.toContain('<b>finance')
     expect(xhtml).toMatch(/<h2>Interventions<\/h2>\s*<table/)
     // The pinned intervention figure: escalating recovers 10 days and avoids $350,000.
-    expect(xhtml).toContain('<td><p>Escalate decision to owner</p></td><td><p>10</p></td><td><p>$0</p></td><td><p>$350,000</p></td>')
+    expect(xhtml).toContain('<td><p>Escalate DEC-11 to Tom Okafor</p></td><td><p>10</p></td><td><p>$0</p></td><td><p>$350,000</p></td>')
     expect(xhtml).toContain('frozen at the moment of publishing')
     expect(esc('"<&>"')).toBe('&quot;&lt;&amp;&gt;&quot;')
   })

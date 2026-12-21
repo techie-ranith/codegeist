@@ -10,7 +10,7 @@ export const TONE_CLASS: Record<Tone, string> = {
   minor: 'bg-slate-100 text-slate-500 border-slate-200',
   healthy: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   info: 'bg-blue-50 text-blue-600 border-blue-200',
-  neutral: 'bg-white text-slate-600 border-slate-200',
+  neutral: 'bg-surface text-slate-600 border-slate-200',
   ai: 'bg-emerald-50/70 text-emerald-700 border-emerald-200 border-dashed',
   violet: 'bg-violet-50 text-violet-600 border-violet-200',
 }
@@ -107,7 +107,7 @@ export function GradePill({ grade, note }: { grade: Grade; note?: string }) {
       style={{
         color,
         border: `1px solid ${color}`,
-        background: grade === 'AI' ? 'rgba(16,185,129,0.1)' : '#fff',
+        background: grade === 'AI' ? 'rgba(16,185,129,0.1)' : 'var(--im-surface)',
         boxShadow: '0 1px 2px rgba(15,23,42,0.06)',
       }}
       aria-label={`Health grade ${grade}${note ? `, ${note}` : ''}`}

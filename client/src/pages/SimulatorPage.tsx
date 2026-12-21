@@ -182,7 +182,7 @@ export function SimulatorPage() {
                     className={`rounded-full border px-2.5 py-1 text-[11px] transition ${
                       target === d.target && urlDays === d.days
                         ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                        : 'border-slate-200 bg-surface text-slate-600 hover:border-slate-300'
                     }`}
                   >
                     {d.label}
@@ -244,7 +244,7 @@ export function SimulatorPage() {
                       </Button>
                     </div>
                   </div>
-                  <div className="h-[460px] bg-[#F4F5F7]">
+                  <div className="h-[460px] bg-canvas">
                     {flow && <FlowGraph nodes={flow.nodes} edges={flow.edges} fitKey={runId} ariaLabel={`Cascade from ${label}`} />}
                   </div>
                 </Card>

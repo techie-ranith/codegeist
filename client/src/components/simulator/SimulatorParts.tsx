@@ -88,7 +88,7 @@ export function TargetPicker({
       <label className="sr-only" htmlFor="target-search">
         Search for a decision, project, dependency or ticket
       </label>
-      <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 focus-within:border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-100">
+      <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-surface px-3 focus-within:border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-100">
         <Search size={14} className="text-slate-400" />
         <input
           id="target-search"
@@ -130,7 +130,7 @@ export function TargetPicker({
         <div
           id="target-list"
           role="listbox"
-          className="absolute z-50 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-[0_14px_40px_rgba(15,23,42,0.14)]"
+          className="absolute z-50 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-slate-200 bg-surface p-1 shadow-[0_14px_40px_rgba(15,23,42,0.14)]"
         >
           {filtered.length === 0 && <p className="px-3 py-4 text-center text-xs text-slate-500">No targets match.</p>}
           {filtered.map((t, i) => {
@@ -176,13 +176,13 @@ export function DelayInput({ value, onChange }: { value: number; onChange: (d: n
             aria-pressed={value === p}
             onClick={() => onChange(p)}
             className={`rounded-full border px-3 py-1.5 font-mono text-xs transition ${
-              value === p ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+              value === p ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-surface text-slate-600 hover:border-slate-300'
             }`}
           >
             {p}d
           </button>
         ))}
-        <label className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-500 focus-within:border-emerald-300">
+        <label className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-surface px-2.5 py-1 text-xs text-slate-500 focus-within:border-emerald-300">
           Custom
           <input
             type="number"
@@ -351,7 +351,7 @@ export function AffectedList({ result }: { result: SimulationResult }) {
 
 export function AiExplanation({ explanation, result }: { explanation: Explanation; result: SimulationResult }) {
   return (
-    <Card className="border-emerald-100 bg-gradient-to-b from-emerald-50/40 to-white">
+    <Card className="border-emerald-100 bg-gradient-to-b from-emerald-50/40 to-surface">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500 text-white">
@@ -359,7 +359,7 @@ export function AiExplanation({ explanation, result }: { explanation: Explanatio
           </span>
           <div>
             <p className="text-[13px] font-semibold text-slate-900">ImpactMesh AI · explanation</p>
-            <p className="text-[11px] text-slate-500">Numbers computed by ImpactMesh · explanation by AI</p>
+            <p className="text-[11px] text-slate-500">Numbers and wording from the ImpactMesh engine · no AI guesses</p>
           </div>
         </div>
         <AiTag label="Rovo" />
@@ -377,7 +377,7 @@ export function AiExplanation({ explanation, result }: { explanation: Explanatio
             {explanation.citations.map((c) => (
               <span
                 key={c.edgeId}
-                className={`inline-flex items-center gap-1 rounded-full border bg-white px-2 py-0.5 text-[10.5px] ${
+                className={`inline-flex items-center gap-1 rounded-full border bg-surface px-2 py-0.5 text-[10.5px] ${
                   c.inferred ? 'border-dashed border-emerald-300 text-emerald-700' : 'border-slate-200 text-slate-600'
                 }`}
               >
@@ -395,7 +395,7 @@ export function AiExplanation({ explanation, result }: { explanation: Explanatio
 
 function ConfidenceBarBlock({ result }: { result: SimulationResult }) {
   return (
-    <div className="mt-4 rounded-lg border border-slate-100 bg-white p-3">
+    <div className="mt-4 rounded-lg border border-slate-100 bg-surface p-3">
       <ConfidenceBar confirmed={result.confidence.confirmed} inferred={result.confidence.inferred} />
     </div>
   )
@@ -495,7 +495,7 @@ export function SavedScenariosPanel({
       {scenarios.length === 0 && <p className="px-1 text-xs text-slate-500">Save a scenario to compare it later.</p>}
       <ul className="max-h-56 space-y-1 overflow-y-auto">
         {scenarios.map((s) => (
-          <li key={s.id} className="group flex items-center gap-2 rounded-lg px-1 py-1 hover:bg-white">
+          <li key={s.id} className="group flex items-center gap-2 rounded-lg px-1 py-1 hover:bg-surface">
             <input
               type="checkbox"
               checked={compare.includes(s.id)}

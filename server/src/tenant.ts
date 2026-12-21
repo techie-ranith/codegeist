@@ -14,8 +14,9 @@ import type { AppConfig } from './config'
 import { notConfigured } from './errors'
 import type { ConfluenceClient } from './product/confluence'
 import type { JiraClient } from './product/jira'
-import { mapDecision, type DecisionMeta } from './product/mapDecision'
+import { decisionKey, mapDecision, type ConfluencePageJson, type DecisionMeta } from './product/mapDecision'
 import { epicIdFor, mapIssue, referencedAccounts, searchFields, type IssueMeta } from './product/mapIssue'
+import { DECISIONS } from './shared/data/decisions'
 import { SEED_ORG, type Org } from './shared/data/org'
 import type { Decision, Epic, Initiative, Issue, Person, TeamId } from './shared/data/types'
 import type { WorkspaceState } from './shared/services/store.core'
@@ -145,7 +146,8 @@ async function liveData(
   if (config.decisionSpaceKeys.length) {
     const { pages, wikiBase } = await deps.confluence().decisionPages(config.decisionSpaceKeys, config.decisionLabels, 100)
     const issueStatus = new Map(issues.map((i) => [i.key, i.status]))
-    decisions = pages.map((p) => mapDecision(p, { today, wikiBase, stallThresholdDays, issueStatus, meta: decisionMeta ?? {} }))
+    const meta = withDemoDecisionValues(pages, decisionMeta ?? {})
+    decisions = pages.map((p) => mapDecision(p, { today, wikiBase, stallThresholdDays, issueStatus, meta }))
   }
 
   const accountIds = [...new Set([...referencedAccounts(issues), ...decisions.map((d) => d.ownerId)])].filter(
@@ -157,6 +159,39 @@ async function liveData(
   const data: LiveData = { at: now.toISOString(), issues, decisions, names, epics }
   if (owner) await writeCache(deps.kv, owner, generation, data)
   return data
+}
+
+/** "DEC-07" and "DEC-7" are the same decision. */
+function decisionNumber(key: string): string | null {
+  const m = key.match(/^DEC-(\d+)$/i)
+  return m ? `DEC-${parseInt(m[1], 10)}` : null
+}
+
+const DEMO_DECISIONS = new Map(DECISIONS.map((d) => [decisionNumber(d.key), d]))
+
+/**
+ * Like `epicIdByKey` for epics: a site that mirrors the demo's decision keys (the
+ * seed script writes DEC-07 … DEC-19) starts with the demo's value per day, epics,
+ * milestone and escalation. Anything a person has stored wins; every other page
+ * keeps $0 until someone enters a value. The basis says it is a demo value.
+ */
+export function withDemoDecisionValues(pages: ConfluencePageJson[], stored: Record<string, DecisionMeta>): Record<string, DecisionMeta> {
+  const out: Record<string, DecisionMeta> = { ...stored }
+  for (const page of pages) {
+    const id = `dec:${page.id}`
+    const number = decisionNumber(decisionKey(page.title, page.id))
+    const demo = number ? DEMO_DECISIONS.get(number) : undefined
+    if (!demo) continue
+    out[id] = {
+      valuePerDay: demo.valuePerDay,
+      valueBasis: `Demo value — ${demo.valueBasis}`,
+      epicIds: demo.epicIds,
+      ...(demo.milestoneId ? { milestoneId: demo.milestoneId } : {}),
+      ...(demo.escalation ? { escalation: demo.escalation } : {}),
+      ...stored[id],
+    }
+  }
+  return out
 }
 
 /** Adds the synthetic epics/initiative and the people the live pull referenced, so every lookup resolves. */

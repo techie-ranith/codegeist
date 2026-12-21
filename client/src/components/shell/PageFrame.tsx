@@ -14,13 +14,13 @@ import { useAppState } from '../../state/AppState'
 export function DashboardsSubNav() {
   const { pathname } = useLocation()
   const items = [
-    { label: 'Impact Map', to: ROUTES.map, active: pathname === ROUTES.map },
-    { label: 'MissionControl', to: ROUTES.missionControl, active: pathname.startsWith(ROUTES.missionControl) },
-    { label: 'DecisionOS', to: ROUTES.decisions, active: pathname.startsWith(ROUTES.decisions) },
-    { label: 'ImpactChain', to: ROUTES.impactChain, active: pathname.startsWith(ROUTES.impactChain) },
+    { label: 'Impact map', to: ROUTES.map, active: pathname === ROUTES.map },
+    { label: 'Dependencies', to: ROUTES.missionControl, active: pathname.startsWith(ROUTES.missionControl) },
+    { label: 'Decisions', to: ROUTES.decisions, active: pathname.startsWith(ROUTES.decisions) },
+    { label: 'Value chain', to: ROUTES.impactChain, active: pathname.startsWith(ROUTES.impactChain) },
   ]
   return (
-    <div className="flex h-11 shrink-0 items-center gap-3 border-b border-slate-200/90 bg-white/70 px-4">
+    <div className="flex h-11 shrink-0 items-center gap-3 border-b border-slate-200/90 bg-surface/70 px-4">
       <nav aria-label="Dashboards" className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 p-0.5">
         {items.map((i) => (
           <NavLink
@@ -28,7 +28,7 @@ export function DashboardsSubNav() {
             to={i.to}
             aria-current={i.active ? 'page' : undefined}
             className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-              i.active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+              i.active ? 'bg-surface text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             {i.label}
@@ -67,7 +67,7 @@ function ExampleFlowStrip() {
               >
                 <span
                   className={`flex h-4 w-4 items-center justify-center rounded-full font-mono text-[9.5px] ${
-                    current ? 'bg-white text-emerald-700' : 'bg-emerald-500 text-white'
+                    current ? 'bg-surface text-emerald-700' : 'bg-emerald-500 text-white'
                   }`}
                 >
                   {i + 1}
@@ -83,7 +83,7 @@ function ExampleFlowStrip() {
         onClick={() => setStoryOverlay(!storyOverlay)}
         aria-pressed={storyOverlay}
         title={storyOverlay ? 'Hide the example on the map' : 'Show the example on the map'}
-        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-500 hover:text-slate-800"
+        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-surface px-2 py-1 text-[11px] text-slate-500 hover:text-slate-800"
       >
         {storyOverlay ? <EyeOff size={11} /> : <Eye size={11} />}
         {storyOverlay ? 'Hide on map' : 'Show on map'}
@@ -170,7 +170,7 @@ export function PageFrame({
               aria-expanded={open}
               aria-label={open ? 'Hide context panel' : 'Show context panel'}
               title={open ? 'Hide context panel' : 'Show context panel'}
-              className={`absolute top-3 z-40 flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:text-slate-800 ${
+              className={`absolute top-3 z-40 flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-surface text-slate-500 shadow-sm transition hover:text-slate-800 ${
                 open ? (narrow ? 'right-[312px]' : 'right-[312px]') : 'right-3'
               }`}
             >
@@ -179,7 +179,7 @@ export function PageFrame({
             {open && (
               <aside
                 aria-label="Context"
-                className={`flex w-[300px] shrink-0 flex-col border-l border-slate-200/90 bg-[#FAFBFC] ${
+                className={`flex w-[300px] shrink-0 flex-col border-l border-slate-200/90 bg-canvas-subtle ${
                   narrow ? 'absolute inset-y-0 right-0 z-30 shadow-[-12px_0_30px_rgba(15,23,42,0.12)]' : ''
                 }`}
               >

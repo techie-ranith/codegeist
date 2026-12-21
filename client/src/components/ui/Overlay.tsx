@@ -64,16 +64,16 @@ export function Drawer({
   if (!open) return null
   return createPortal(
     <div className="fixed inset-0 z-[120]">
-      <div className="absolute inset-0 bg-slate-900/20 backdrop-blur-[1px]" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-scrim/20 backdrop-blur-[1px]" onClick={onClose} aria-hidden />
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        className="animate-drawer-in absolute top-0 right-0 flex h-full max-w-full flex-col border-l border-slate-200 bg-[#FAFBFC] shadow-[-12px_0_40px_rgba(15,23,42,0.12)] outline-none"
+        className="animate-drawer-in absolute top-0 right-0 flex h-full max-w-full flex-col border-l border-slate-200 bg-canvas-subtle shadow-[-12px_0_40px_rgba(15,23,42,0.12)] outline-none"
         style={{ width }}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-surface px-5 py-4">
           <div className="min-w-0">
             <div className="text-[15px] font-semibold text-slate-900">{title}</div>
             {subtitle && <div className="mt-0.5 text-xs text-slate-500">{subtitle}</div>}
@@ -88,7 +88,7 @@ export function Drawer({
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="border-t border-slate-200 bg-white px-5 py-3">{footer}</div>}
+        {footer && <div className="border-t border-slate-200 bg-surface px-5 py-3">{footer}</div>}
       </div>
     </div>,
     document.body,
@@ -116,13 +116,13 @@ export function Modal({
   if (!open) return null
   return createPortal(
     <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-scrim/30 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        className="animate-modal-in relative flex max-h-[90vh] w-full flex-col rounded-2xl border border-slate-200 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.25)] outline-none"
+        className="animate-modal-in relative flex max-h-[90vh] w-full flex-col rounded-2xl border border-slate-200 bg-surface shadow-[0_30px_80px_rgba(15,23,42,0.25)] outline-none"
         style={{ maxWidth: width }}
       >
         <div className="flex items-start gap-3 px-5 pt-5 pb-3">

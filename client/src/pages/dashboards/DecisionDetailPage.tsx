@@ -26,6 +26,8 @@ import {
   getPerson,
   personName,
   rejectRelationship,
+  rulesNow,
+  updateDecisionValue,
   type DecisionTimelineEvent,
   type JiraDraft,
 } from '../../services'
@@ -36,13 +38,14 @@ import { TODAY } from '../../data/org'
 import { ExternalLink } from '../../components/shared/ExternalLink'
 import { useCan } from '../../forge/Platform'
 import { useWrite } from '../../hooks/useWrite'
+import { FieldInput } from '../../components/shared/FieldInput'
 
 const EVENT_ICON = {
   approved: { icon: CheckCircle2, cls: 'bg-emerald-50 text-emerald-600' },
   task: { icon: Ticket, cls: 'bg-blue-50 text-blue-500' },
   change: { icon: GitCommitVertical, cls: 'bg-violet-50 text-violet-500' },
   milestone: { icon: Flag, cls: 'bg-amber-50 text-amber-600' },
-  today: { icon: CalendarClock, cls: 'bg-slate-900 text-white' },
+  today: { icon: CalendarClock, cls: 'bg-ink text-white' },
 }
 
 export function DecisionDetailPage() {
@@ -52,6 +55,7 @@ export function DecisionDetailPage() {
   const toast = useToast()
   const run = useWrite()
   const canReview = useCan('relationships.review')
+  const canEditValue = useCan('financials.edit')
 
   if (loading && !data) {
     return (
@@ -125,7 +129,7 @@ export function DecisionDetailPage() {
                 label="Decision"
                 actions={
                   <>
-                    <AiTag label="AI-extracted" />
+                    <AiTag label="Extracted from Confluence" />
                     <ExternalLink
                       href={d.confluencePage.url}
                       className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-500 hover:underline"
@@ -137,7 +141,7 @@ export function DecisionDetailPage() {
               />
               <blockquote className="border-l-2 border-emerald-300 pl-3 text-[13.5px] leading-relaxed text-slate-700">{d.text}</blockquote>
               <p className="mt-2 text-[11px] text-slate-400">
-                Extracted by AI from Confluence ({d.confluencePage.space}). Verify against the source page before acting.
+                Extracted from the Confluence page ({d.confluencePage.space}). Verify against the source page before acting.
               </p>
             </Card>
 
@@ -245,6 +249,32 @@ export function DecisionDetailPage() {
             )}
 
             <Card>
+              <CardHeader
+                label="Value at stake"
+                title="What one day of delay is worth"
+                actions={d.valueBasis.startsWith('Demo value') ? <Pill tone="neutral">Demo value</Pill> : undefined}
+              />
+              <FieldInput
+                label="Value per day"
+                kind="usd"
+                value={d.valuePerDay}
+                readOnly={!canEditValue}
+                onSave={(v) =>
+                  void run(() => updateDecisionValue(d.id, Number(v)), {
+                    onSuccess: () => toast({ tone: 'success', title: `${d.key} value per day updated`, body: 'Deferred value and the brief now use it.' }),
+                  })
+                }
+              />
+              <p className="mt-2 text-[11.5px] leading-snug text-slate-500">{d.valueBasis.replace(/^Demo value — /, '')}</p>
+              <p className="mt-2 text-[11px] leading-snug text-slate-400">
+                {d.stalledByRule
+                  ? `Counts as deferred value while the decision is stalled (${d.daysSinceUpdate} days without an update).`
+                  : `Counts as deferred value once the decision goes ${rulesNow().stallThresholdDays} days without an update.`}
+                {canEditValue ? '' : ' Only the CFO role can change it.'}
+              </p>
+            </Card>
+
+            <Card>
               <CardHeader label="Change log" title={d.changeLog.length ? `${d.changeLog.length} changes after approval` : 'Unchanged since approval'} />
               {d.changeLog.length === 0 ? (
                 <p className="text-xs text-slate-500">The decision text and parameters match what was approved.</p>
@@ -346,7 +376,7 @@ function TimelineItem({ e }: { e: DecisionTimelineEvent }) {
   )
   return (
     <li className="relative">
-      <span className={`absolute top-0 -left-[31px] flex h-5 w-5 items-center justify-center rounded-full ring-4 ring-white ${I.cls}`}>
+      <span className={`absolute top-0 -left-[31px] flex h-5 w-5 items-center justify-center rounded-full ring-4 ring-surface ${I.cls}`}>
         <I.icon size={11} />
       </span>
       <p className="font-mono text-[10.5px] text-slate-400">{shortDate(e.date)}</p>

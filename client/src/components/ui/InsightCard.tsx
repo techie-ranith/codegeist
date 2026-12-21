@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
-import { ExternalLink } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import type { Insight } from '../../data/types'
 import { StatusBadge } from './Pill'
 import { Button } from './primitives'
 import type { ReactNode } from 'react'
 
-/** Same visual as the Impact Map context cards: status pill, title, 2-line body, “Go To Dashboard ↗”. */
+/** Same visual as the Impact Map context cards: status pill, title, 2-line body, “Details →”. */
 export function InsightCard({
   insight,
   active,
@@ -24,7 +24,7 @@ export function InsightCard({
   return (
     <div
       className={`group rounded-xl border p-3 text-left transition ${
-        active ? 'border-emerald-300 bg-emerald-50/60 shadow-sm' : 'border-slate-200/80 bg-white hover:border-slate-300'
+        active ? 'border-emerald-300 bg-emerald-50/60 shadow-sm' : 'border-slate-200/80 bg-surface hover:border-slate-300'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -48,8 +48,8 @@ export function InsightCard({
           to={insight.href}
           className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 hover:text-emerald-700 hover:underline"
         >
-          Go To Dashboard
-          <ExternalLink size={11} />
+          Details
+          <ArrowRight size={11} />
         </Link>
         {showAction && insight.action && (
           <Button size="xs" variant={insight.severity === 'attention' ? 'primary' : 'secondary'} to={insight.action.href}>

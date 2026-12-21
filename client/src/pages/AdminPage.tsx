@@ -172,7 +172,7 @@ function SourcesTab() {
               </dl>
               <div className="mt-3 flex flex-wrap gap-1">
                 {s.scopes.map((sc) => (
-                  <code key={sc} className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10.5px] text-slate-600">
+                  <code key={sc} className="rounded-md border border-slate-200 bg-surface px-1.5 py-0.5 font-mono text-[10.5px] text-slate-600">
                     {sc}
                   </code>
                 ))}
@@ -251,7 +251,7 @@ function RelationshipsTab() {
                         {from?.ref && <span className="mr-1 font-mono text-[11px] text-slate-400">{from.ref}</span>}
                         {from?.label}
                       </Link>
-                      <span className="rounded-full border border-dashed border-emerald-300 bg-white px-2 py-0.5 text-[11px] text-slate-600">{r.label} →</span>
+                      <span className="rounded-full border border-dashed border-emerald-300 bg-surface px-2 py-0.5 text-[11px] text-slate-600">{r.label} →</span>
                       <Link to={to?.href ?? '#'} className="font-semibold text-slate-900 hover:text-emerald-700">
                         {to?.ref && <span className="mr-1 font-mono text-[11px] text-slate-400">{to.ref}</span>}
                         {to?.label}
@@ -377,7 +377,7 @@ function EditRelationshipModal({ rel, onClose }: { rel: Relationship | null; onC
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value as Relationship['kind'])}
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 outline-none focus:border-emerald-300"
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-surface px-2.5 py-1.5 outline-none focus:border-emerald-300"
             >
               {(['drives', 'blocks', 'depends', 'delivers', 'contributes'] as const).map((k) => (
                 <option key={k} value={k}>

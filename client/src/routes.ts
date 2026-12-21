@@ -2,6 +2,7 @@
 export const ROUTES = {
   landing: '/',
   home: '/home',
+  brief: '/brief',
   map: '/dashboard',
   boards: '/boards',
   missionControl: '/dashboards/mission-control',

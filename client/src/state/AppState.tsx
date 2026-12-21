@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Persona } from '../data/types'
 import { PERSONAS, type PersonaConfig } from './personas'
 import { usePlatform } from '../forge/Platform'
@@ -28,10 +28,15 @@ type AppState = {
   setGuideMinimized: (v: boolean) => void
   railExpanded: boolean
   setRailExpanded: (v: boolean) => void
+  /** Colour mode for the app. Light unless the user switched it; remembered per browser. */
+  theme: Theme
+  setTheme: (t: Theme) => void
   /** Show the example flow drawn on the Impact Map. */
   storyOverlay: boolean
   setStoryOverlay: (v: boolean) => void
 }
+
+export type Theme = 'light' | 'dark'
 
 const Ctx = createContext<AppState | null>(null)
 
@@ -60,8 +65,11 @@ const DEFAULT_SCENARIOS: SavedScenario[] = [
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const platform = usePlatform()
   const [persona, setPersonaState] = useState<Persona>(() => {
-    const p = read<string>('im.persona', 'cto')
-    return p in PERSONAS ? (p as Persona) : 'cto'
+    // First visit: start as the user's real ImpactMesh role, else as the CFO.
+    const role = platform.context?.role
+    const fallback: Persona = role && role in PERSONAS ? (role as Persona) : 'cfo'
+    const p = read<string>('im.persona', fallback)
+    return p in PERSONAS ? (p as Persona) : fallback
   })
   const [paletteOpen, setPaletteOpen] = useState(false)
   // Forge: scenarios are per-user server data, loaded with the workspace. Web: local storage.
@@ -131,6 +139,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     write('im.rail.expanded.v2', v)
   }, [])
 
+  const [theme, setThemeState] = useState<Theme>(() => (read<string>('im.theme', 'light') === 'dark' ? 'dark' : 'light'))
+  const setTheme = useCallback((t: Theme) => {
+    setThemeState(t)
+    write('im.theme', t)
+  }, [])
+  // Layout effect so the class lands before paint: no flash of the other mode.
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
+
   const [storyOverlay, setStoryOverlayState] = useState(() => read<boolean>('im.story.overlay', true))
   const setStoryOverlay = useCallback((v: boolean) => {
     setStoryOverlayState(v)
@@ -153,6 +171,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setGuideMinimized,
       railExpanded,
       setRailExpanded,
+      theme,
+      setTheme,
       storyOverlay,
       setStoryOverlay,
     }),
@@ -168,6 +188,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       guideMinimized,
       railExpanded,
       setRailExpanded,
+      theme,
+      setTheme,
       storyOverlay,
       setStoryOverlay,
     ],

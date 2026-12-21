@@ -10,8 +10,6 @@ export type MapNode = {
   badge: string
   status: NodeStatus
   description: string
-  insight: string
-  impact: string
   connections: string[]
   x: number
   y: number
@@ -64,8 +62,6 @@ export const NODES: MapNode[] = [
     status: 'watch',
     description:
       'Active delivery programs with cross-team dependencies and milestone pressure.',
-    insight: '4 projects share a critical path bottleneck on the platform migration.',
-    impact: '$1.2M timing exposure if delayed 30 days',
     connections: ['engine', 'teams', 'jira', 'decisions', 'risk'],
     x: 48,
     y: 44,
@@ -79,8 +75,6 @@ export const NODES: MapNode[] = [
     status: 'healthy',
     description:
       'Top-level strategic priorities and market bets cascading into initiatives.',
-    insight: '3 strategic pillars linked to 18 active initiatives.',
-    impact: 'Guides capital allocation',
     connections: ['engine', 'goals', 'decisions'],
     x: 14,
     y: 26,
@@ -93,8 +87,6 @@ export const NODES: MapNode[] = [
     status: 'watch',
     description:
       'High-stakes choices awaiting ownership, follow-through, or reassessment.',
-    insight: '7 decisions stalled more than 14 days.',
-    impact: '$2.1M deferred value at risk',
     connections: ['engine', 'strategy', 'projects'],
     x: 36,
     y: 14,
@@ -107,8 +99,6 @@ export const NODES: MapNode[] = [
     status: 'healthy',
     description:
       'OKRs and outcome targets that define success for the planning cycle.',
-    insight: '2 Q4 goals depend on the delayed platform migration.',
-    impact: 'Outcome alignment layer',
     connections: ['engine', 'strategy', 'revenue'],
     x: 66,
     y: 14,
@@ -121,8 +111,6 @@ export const NODES: MapNode[] = [
     status: 'healthy',
     description:
       'Central graph intelligence mapping decisions, work, and outcomes.',
-    insight: 'Correlating 1,240 live signals across strategy, delivery, and finance.',
-    impact: 'Single source of organizational truth',
     connections: [
       'strategy',
       'decisions',
@@ -146,8 +134,6 @@ export const NODES: MapNode[] = [
     status: 'healthy',
     description:
       'Squads and functions responsible for delivering work across the graph.',
-    insight: 'Platform team capacity at 118% this sprint.',
-    impact: 'Capacity & ownership map',
     connections: ['engine', 'projects', 'jira'],
     x: 84,
     y: 32,
@@ -160,8 +146,6 @@ export const NODES: MapNode[] = [
     status: 'attention',
     description:
       'Granular tickets and epics that reveal where execution is stuck.',
-    insight: '23 blocked tickets on the auth redesign epic.',
-    impact: 'Ground-truth delivery signal',
     connections: ['engine', 'projects', 'teams', 'risk'],
     x: 86,
     y: 58,
@@ -174,8 +158,6 @@ export const NODES: MapNode[] = [
     status: 'watch',
     description:
       'AI-scored operational and delivery risks with predicted blast radius.',
-    insight: 'High-severity dependency risk on the Settlement path.',
-    impact: 'Early-warning layer',
     connections: ['engine', 'jira', 'costs', 'projects'],
     x: 64,
     y: 76,
@@ -188,8 +170,6 @@ export const NODES: MapNode[] = [
     status: 'info',
     description:
       'Avoidable spend from rework, idle capacity, and prolonged cycles.',
-    insight: '$12K avoidable cost exposure per delay day.',
-    impact: 'Cost leakage visibility',
     connections: ['engine', 'risk', 'financial'],
     x: 38,
     y: 80,
@@ -202,8 +182,6 @@ export const NODES: MapNode[] = [
     status: 'info',
     description:
       'Aggregated P&L consequences of organizational friction and delay.',
-    insight: 'Finance layer linked to 9 risk-weighted initiatives.',
-    impact: 'Outcome ledger',
     connections: ['engine', 'revenue', 'costs'],
     x: 14,
     y: 76,
@@ -216,8 +194,6 @@ export const NODES: MapNode[] = [
     status: 'watch',
     description:
       'Timing and magnitude of revenue exposure tied to delayed releases.',
-    insight: '$40K revenue timing exposure per delay day.',
-    impact: 'Top-line sensitivity',
     connections: ['engine', 'goals', 'financial'],
     x: 82,
     y: 80,

@@ -161,7 +161,7 @@ function Select({ label, value, onChange, options }: { label: string; value: str
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-emerald-300"
+        className="rounded-lg border border-slate-200 bg-surface px-2 py-1 text-xs text-slate-700 outline-none focus:border-emerald-300"
         aria-label={label}
       >
         {options.map(([v, l]) => (

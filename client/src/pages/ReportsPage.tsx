@@ -241,7 +241,7 @@ function ReportDocument({ report, interventions }: { report: ReportView; interve
   const flow = useMemo(() => simulationFlow(r, { runId: report.id, animate: false, size: 'sm' }), [r, report.id])
   const affected = r.affected.filter((a) => a.depth > 0)
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm print:border-0 print:shadow-none">
+    <article className="rounded-2xl border border-slate-200 bg-surface p-8 shadow-sm print:border-0 print:shadow-none">
       <header className="border-b border-slate-100 pb-5">
         <p className="font-mono text-[11px] tracking-[0.14em] text-emerald-600 uppercase">ImpactMesh · Impact report</p>
         <h1 className="mt-2 text-[24px] font-semibold tracking-tight text-slate-900">{report.title}</h1>
@@ -260,7 +260,7 @@ function ReportDocument({ report, interventions }: { report: ReportView; interve
             <p key={i}>{p}</p>
           ))}
         </div>
-        <p className="mt-2 text-[11px] text-slate-400">Numbers computed by ImpactMesh · explanation by AI</p>
+        <p className="mt-2 text-[11px] text-slate-400">Numbers and wording from the ImpactMesh engine · no AI guesses</p>
       </section>
 
       <section className="mt-6 grid gap-4 sm:grid-cols-[1fr_1fr]">
@@ -305,7 +305,7 @@ function ReportDocument({ report, interventions }: { report: ReportView; interve
 
       <section className="mt-6">
         <h2 className="text-[14px] font-semibold text-slate-900">Cascade</h2>
-        <div className="mt-2 h-[260px] overflow-hidden rounded-xl border border-slate-200 bg-[#F4F5F7]">
+        <div className="mt-2 h-[260px] overflow-hidden rounded-xl border border-slate-200 bg-canvas">
           <FlowGraph nodes={flow.nodes} edges={flow.edges} interactive={false} controls={false} ariaLabel="Cascade" fitPadding={0.1} />
         </div>
       </section>
