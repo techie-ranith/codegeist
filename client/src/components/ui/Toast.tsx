@@ -37,7 +37,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             return (
               <div
                 key={t.id}
-                className="animate-toast-in pointer-events-auto flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-[0_12px_32px_rgba(15,23,42,0.14)]"
+                className="animate-toast-in pointer-events-auto flex items-start gap-2.5 rounded-xl border border-slate-200 bg-surface p-3 shadow-[0_12px_32px_rgba(15,23,42,0.14)]"
               >
                 <I size={17} className={`mt-0.5 shrink-0 ${color[t.tone]}`} />
                 <div className="min-w-0 flex-1">

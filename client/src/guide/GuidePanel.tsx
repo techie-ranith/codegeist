@@ -34,7 +34,7 @@ export function GuidePanel() {
       <button
         type="button"
         onClick={() => setGuideMinimized(false)}
-        className="fixed bottom-4 z-[95] inline-flex items-center gap-2 rounded-full bg-slate-900 px-3.5 py-2 text-xs font-medium text-white shadow-lg transition hover:bg-slate-800"
+        className="fixed bottom-4 z-[95] inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-2 text-xs font-medium text-white shadow-lg transition hover:bg-ink-hover"
         style={{ left }}
         aria-label="Open the guided example"
       >
@@ -47,19 +47,19 @@ export function GuidePanel() {
   return (
     <aside
       aria-label="Guided example"
-      className="animate-fade-up fixed bottom-4 z-[95] flex max-h-[min(640px,calc(100dvh-80px))] w-[380px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_60px_rgba(15,23,42,0.22)]"
+      className="animate-fade-up fixed bottom-4 z-[95] flex max-h-[min(640px,calc(100dvh-80px))] w-[380px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-[0_24px_60px_rgba(15,23,42,0.22)]"
       style={{ left }}
     >
-      <div className="flex items-center gap-2 bg-slate-900 px-4 py-2.5 text-white">
+      <div className="flex items-center gap-2 bg-ink px-4 py-2.5 text-white">
         <Compass size={15} className="text-emerald-400" />
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[10px] tracking-[0.14em] text-emerald-300 uppercase">Guided example</p>
           <p className="truncate text-[12.5px] font-semibold">{STORY_TITLE}</p>
         </div>
-        <button type="button" aria-label="Minimise guide" onClick={() => setGuideMinimized(true)} className="rounded-md p-1 text-slate-300 hover:bg-white/10">
+        <button type="button" aria-label="Minimise guide" onClick={() => setGuideMinimized(true)} className="rounded-md p-1 text-white/70 hover:bg-white/10 hover:text-white">
           <Minimize2 size={13} />
         </button>
-        <button type="button" aria-label="Close guide" onClick={() => setGuideStep(null)} className="rounded-md p-1 text-slate-300 hover:bg-white/10">
+        <button type="button" aria-label="Close guide" onClick={() => setGuideStep(null)} className="rounded-md p-1 text-white/70 hover:bg-white/10 hover:text-white">
           <X size={14} />
         </button>
       </div>
@@ -170,7 +170,7 @@ export function StartGuideButton({ variant = 'pill', label = 'Guided example' }:
       onClick={start}
       className={
         variant === 'primary'
-          ? 'inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white shadow-sm hover:bg-slate-800'
+          ? 'inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-xs font-medium text-white shadow-sm hover:bg-ink-hover'
           : 'inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100'
       }
     >

@@ -65,11 +65,11 @@ export function IsoNode({
         {/* Floating 3D-style icon */}
         <div className="relative z-20 mb-[-18px] transition-transform duration-300 group-hover:-translate-y-1.5">
           <div
-            className="relative flex h-[56px] w-[56px] items-center justify-center rounded-[18px] bg-white sm:h-[62px] sm:w-[62px]"
+            className="relative flex h-[56px] w-[56px] items-center justify-center rounded-[18px] bg-surface sm:h-[62px] sm:w-[62px]"
             style={{
               boxShadow: selected
                 ? `0 14px 32px rgba(15,23,42,0.16), 0 0 0 3px ${colors.border}33`
-                : '0 12px 26px rgba(15,23,42,0.13), 0 1px 0 #fff inset',
+                : '0 12px 26px rgba(15,23,42,0.13), 0 1px 0 var(--im-surface) inset',
             }}
           >
             <div
@@ -100,8 +100,8 @@ export function IsoNode({
         >
           <defs>
             <linearGradient id={`plat-${node.id}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="100%" stopColor="#f1f5f9" />
+              <stop offset="0%" style={{ stopColor: 'var(--im-surface)' }} />
+              <stop offset="100%" style={{ stopColor: 'var(--color-slate-100)' }} />
             </linearGradient>
             <filter id={`sh-${node.id}`} x="-20%" y="-20%" width="140%" height="160%">
               <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#0f172a" floodOpacity="0.12" />
@@ -132,7 +132,7 @@ export function IsoNode({
             {node.label}
           </span>
           <span
-            className="rounded-full bg-white px-1.5 py-[2px] text-[10px] leading-none font-semibold"
+            className="rounded-full bg-surface px-1.5 py-[2px] text-[10px] leading-none font-semibold"
             style={{
               color: colors.border,
               border: `1px solid ${colors.border}`,

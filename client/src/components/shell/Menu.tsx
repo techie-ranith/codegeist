@@ -36,7 +36,7 @@ export function Menu({
         <div
           role="menu"
           aria-label={label}
-          className={`absolute top-full z-[90] mt-1.5 rounded-xl border border-slate-200 bg-white p-1 shadow-[0_14px_40px_rgba(15,23,42,0.14)] ${
+          className={`absolute top-full z-[90] mt-1.5 rounded-xl border border-slate-200 bg-surface p-1 shadow-[0_14px_40px_rgba(15,23,42,0.14)] ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
           style={{ width }}

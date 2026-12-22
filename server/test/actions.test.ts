@@ -66,6 +66,16 @@ describe('Rovo actions', () => {
     expect(r.draft.summary).toMatch(/^Escalation:/)
   })
 
+  it('get-executive-brief returns the same headline and recommendation as the Brief screen', async () => {
+    const r = (await actions().brief({})) as any
+    expect(r.valueAtRisk).toBe('$3,429,292')
+    expect(r.headline).toMatch(/^\$3\.4M of planned value is at risk\. The biggest single cause is Auth Session Rewrite \(PLAT-100\)/)
+    expect(r.biggestCause.waitingOnDecision).toMatch(/^DEC-07 /)
+    expect(r.recommendation).toMatchObject({ interventionId: 'escalate', daysRecovered: '20 of 30 days', lossAvoided: '$1,061,195', cost: '$0' })
+    expect(r.goals.map((g: any) => g.light)).toEqual(['amber', 'red', 'amber'])
+    expect(r.goalsOnTrack).toBe('0 of 3')
+  })
+
   it('team-capacity flags teams over the threshold', async () => {
     const r = (await actions().capacity({})) as any
     expect(r.warningThresholdPct).toBe(100)

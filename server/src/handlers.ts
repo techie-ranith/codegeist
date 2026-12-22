@@ -15,6 +15,7 @@ import { loadEngine } from './engine'
 import { badRequest, notConfigured } from './errors'
 import type { ConfluenceClient } from './product/confluence'
 import type { JiraClient } from './product/jira'
+import type { DecisionMeta } from './product/mapDecision'
 import { renderReportStorage } from './product/reportStorage'
 import type { Org } from './shared/data/org'
 import type { DataSource, Persona, Relationship, Rules } from './shared/data/types'
@@ -26,6 +27,7 @@ import {
   mutations,
   personName,
   reportView,
+  briefNow,
   type EditableProfileField,
   type JiraDraft,
 } from './shared/services/index'
@@ -249,6 +251,27 @@ export function createHandlers(deps: Deps) {
         return {}
       }),
 
+    'decisions.setValue': (p: unknown, ctx: Ctx) =>
+      write(ctx, 'financials.edit', async (s) => {
+        const body = obj(p)
+        const id = str(body.id, 'Decision id', 120)
+        if (typeof body.valuePerDay !== 'number' || !Number.isFinite(body.valuePerDay) || body.valuePerDay < 0) {
+          throw badRequest('Value per day must be a number of dollars, 0 or more.')
+        }
+        const basis = body.valueBasis === undefined ? undefined : str(body.valueBasis, 'Value basis', 300)
+        mutations.updateDecisionValue(id, body.valuePerDay, basis)
+        // Live decisions are re-read from Confluence on every pull, so the value lives
+        // in app storage next to them, and every user's cached pull is dropped.
+        if (s.config.mode === 'live') {
+          const d = getState().decisions.find((x) => x.id === id)!
+          const meta = (await kv.get<Record<string, DecisionMeta>>(K.decisionMeta)) ?? {}
+          meta[id] = { ...meta[id], valuePerDay: d.valuePerDay, valueBasis: d.valueBasis, changeLog: d.changeLog }
+          await kv.set(K.decisionMeta, meta)
+          await clearLiveCache(kv)
+        }
+        return {}
+      }),
+
     'rules.update': (p: unknown, ctx: Ctx) =>
       write(ctx, 'rules.edit', () => {
         mutations.updateRules(obj(obj(p).patch) as Partial<Rules>)
@@ -263,6 +286,7 @@ export function createHandlers(deps: Deps) {
             title: str(body.title, 'Title', 200),
             targetId: str(body.targetId, 'Target', 120),
             delayDays: Number(body.delayDays),
+            kind: body.kind === 'brief' ? 'brief' : undefined,
           }),
         }
       }),
@@ -292,6 +316,7 @@ export function createHandlers(deps: Deps) {
           result: view.result,
           explanation: explainSimulation(view.result),
           interventions: interventionsNow(report.targetId, report.delayDays),
+          brief: report.kind === 'brief' ? briefNow() : undefined,
           labelFor: (nodeId) => describeNode(nodeId)?.label ?? nodeId,
         })
         const page = await confluence.createPage({

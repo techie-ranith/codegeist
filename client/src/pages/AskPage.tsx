@@ -102,7 +102,7 @@ export function AskPage() {
           </span>
           <div>
             <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Ask ImpactMesh</h1>
-            <p className="text-[12px] text-slate-500">Numbers computed by ImpactMesh · explanation by AI</p>
+            <p className="text-[12px] text-slate-500">Numbers and wording from the ImpactMesh engine · no AI guesses</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             {platform.rovo ? (
@@ -136,7 +136,7 @@ export function AskPage() {
                     key={p}
                     type="button"
                     onClick={() => send(p)}
-                    className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[12px] text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50"
+                    className="rounded-full border border-slate-200 bg-surface px-3 py-1.5 text-[12px] text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50"
                   >
                     {p}
                   </button>
@@ -147,7 +147,7 @@ export function AskPage() {
           {turns.map((t) => (
             <div key={t.id} className="space-y-3">
               <div className="flex justify-end">
-                <p className="max-w-[80%] rounded-2xl rounded-br-md bg-slate-900 px-4 py-2.5 text-[13px] text-white">{t.prompt}</p>
+                <p className="max-w-[80%] rounded-2xl rounded-br-md bg-ink px-4 py-2.5 text-[13px] text-white">{t.prompt}</p>
               </div>
               {t.rovo && <RovoLine status={t.rovo} onRetry={() => void openAnalyst(t.prompt, t.id)} />}
               {t.error ? (
@@ -170,7 +170,7 @@ export function AskPage() {
         </div>
 
         <form
-          className="sticky bottom-0 mt-5 bg-gradient-to-t from-[#F4F5F7] via-[#F4F5F7] pt-3 pb-1"
+          className="sticky bottom-0 mt-5 bg-gradient-to-t from-canvas via-canvas pt-3 pb-1"
           onSubmit={(e) => {
             e.preventDefault()
             send(input)
@@ -184,14 +184,14 @@ export function AskPage() {
                   type="button"
                   onClick={() => send(p)}
                   disabled={busy}
-                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-600 hover:border-emerald-300 disabled:opacity-50"
+                  className="rounded-full border border-slate-200 bg-surface px-2.5 py-1 text-[11px] text-slate-600 hover:border-emerald-300 disabled:opacity-50"
                 >
                   {p}
                 </button>
               ))}
             </div>
           )}
-          <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 pl-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] focus-within:border-emerald-300">
+          <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-surface p-1.5 pl-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] focus-within:border-emerald-300">
             <label htmlFor="ask-input" className="sr-only">
               Ask a question
             </label>
@@ -199,7 +199,7 @@ export function AskPage() {
               id="ask-input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="e.g. What breaks if Auth Session Rewrite slips 2 weeks?"
+              placeholder="Ask anything, e.g. How are we doing? · What is Sam working on? · What is blocked? · What if PLAT-101 slips 10 days?"
               className="h-9 flex-1 bg-transparent text-[13.5px] text-slate-800 outline-none placeholder:text-slate-400"
             />
             <button
@@ -228,7 +228,7 @@ export function AskPage() {
           <p className="mt-1.5 text-center text-[10.5px] text-slate-400">
             {platform.forge
               ? 'Answers are assembled from your workspace. Every $ figure comes from the deterministic engine and has a formula.'
-              : 'Canned demo answers. Every $ figure comes from the deterministic engine and has a formula.'}
+              : 'Answers come from the deterministic engine: every $ figure has a formula. Name an epic, decision, ticket or person for a focused answer.'}
           </p>
         </form>
       </div>
@@ -278,7 +278,7 @@ function AnswerCard({ answer, sentToRovo, onRovo }: { answer: AskAnswer; sentToR
           <Bot size={13} />
         </span>
         <span className="text-[12px] font-semibold text-slate-800">ImpactMesh</span>
-        <span className="text-[10.5px] text-slate-400">Numbers computed by ImpactMesh · explanation by AI</span>
+        <span className="text-[10.5px] text-slate-400">Numbers and wording from the ImpactMesh engine · no AI guesses</span>
       </div>
       <div className="space-y-2 text-[13.5px] leading-relaxed text-slate-700">
         {answer.paragraphs.map((p, i) => (
@@ -288,7 +288,7 @@ function AnswerCard({ answer, sentToRovo, onRovo }: { answer: AskAnswer; sentToR
 
       {answer.sim && (
         <div className="mt-4 grid gap-3 md:grid-cols-[1.5fr_1fr]">
-          <div className="h-[220px] overflow-hidden rounded-xl border border-slate-200 bg-[#F4F5F7]">
+          <div className="h-[220px] overflow-hidden rounded-xl border border-slate-200 bg-canvas">
             {flow && <FlowGraph nodes={flow.nodes} edges={flow.edges} controls={false} ariaLabel="Cascade mini-graph" fitKey={answer.id} fitPadding={0.1} />}
           </div>
           <div className="rounded-xl border border-slate-200 p-3">
@@ -361,7 +361,7 @@ function SourceChip({ s }: { s: AskSource }) {
   return (
     <Link
       to={s.href}
-      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-600 hover:border-blue-200 hover:text-blue-600"
+      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-surface px-2 py-0.5 text-[11px] text-slate-600 hover:border-blue-200 hover:text-blue-600"
     >
       <Icon size={11} className={s.kind === 'jira' ? 'text-blue-400' : s.kind === 'confluence' ? 'text-blue-500' : 'text-emerald-500'} />
       {s.label}

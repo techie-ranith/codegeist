@@ -69,7 +69,7 @@ function LabeledEdgeImpl({ id, sourceX, sourceY, targetX, targetY, sourcePositio
             onBlur={() => setHover(false)}
           >
             <span
-              className={`inline-flex items-center gap-1 rounded-full border bg-white px-2 py-0.5 text-[10px] font-medium whitespace-nowrap shadow-[0_1px_3px_rgba(15,23,42,0.08)] ${
+              className={`inline-flex items-center gap-1 rounded-full border bg-surface px-2 py-0.5 text-[10px] font-medium whitespace-nowrap shadow-[0_1px_3px_rgba(15,23,42,0.08)] ${
                 d.inferred ? 'border-dashed border-emerald-300 text-slate-600' : 'border-slate-200/90 text-slate-600'
               }`}
             >

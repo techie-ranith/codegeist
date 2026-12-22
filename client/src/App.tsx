@@ -1,7 +1,7 @@
 import { Suspense, lazy } from 'react'
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { IS_FORGE, HOME_ROUTE } from './lib/platform'
-import { AppStateProvider } from './state/AppState'
+import { AppStateProvider, useAppState } from './state/AppState'
 import { ToastProvider } from './components/ui/Toast'
 import { PlatformProvider, usePlatform } from './forge/Platform'
 import { PageSkeleton } from './components/ui/States'
@@ -16,6 +16,7 @@ const LandingPage =
 const IssueImpactPanel = lazy(() => import('./forge/IssueImpactPanel').then((m) => ({ default: m.IssueImpactPanel })))
 const AppShell = lazy(() => import('./components/shell/AppShell').then((m) => ({ default: m.AppShell })))
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const BriefPage = lazy(() => import('./pages/BriefPage').then((m) => ({ default: m.BriefPage })))
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })))
 const BoardsPage = lazy(() => import('./pages/BoardsPage').then((m) => ({ default: m.BoardsPage })))
 const SimulatorPage = lazy(() => import('./pages/SimulatorPage').then((m) => ({ default: m.SimulatorPage })))
@@ -30,7 +31,7 @@ const DecisionDetailPage = lazy(() => import('./pages/dashboards/DecisionDetailP
 const ImpactChainPage = lazy(() => import('./pages/dashboards/ImpactChainPage').then((m) => ({ default: m.ImpactChainPage })))
 
 function ShellFallback() {
-  return <div className="h-dvh bg-[#F4F5F7]" aria-busy="true" />
+  return <div className="h-dvh bg-canvas" aria-busy="true" />
 }
 
 function PageFallback() {
@@ -39,6 +40,12 @@ function PageFallback() {
       <PageSkeleton />
     </div>
   )
+}
+
+/** Opens on the viewer's landing page: the brief for executives, Home for everyone else. */
+function PersonaLanding() {
+  const { personaConfig } = useAppState()
+  return <Navigate to={personaConfig.landing} replace />
 }
 
 /** Keeps the shell visible while a lazily loaded page arrives. */
@@ -78,7 +85,7 @@ function Mounted() {
           <Routes>
             {/* Public marketing page (web build only) */}
             {IS_FORGE ? (
-              <Route path="/" element={<Navigate to="/home" replace />} />
+              <Route path="/" element={<PersonaLanding />} />
             ) : (
               <Route path="/" element={<Suspense fallback={<ShellFallback />}><LandingPage /></Suspense>} />
             )}
@@ -91,6 +98,7 @@ function Mounted() {
               }
             >
               <Route element={<PageSuspense />}>
+                <Route path="/brief" element={<BriefPage />} />
                 <Route path="/home" element={<HomePage />} />
                 <Route path="/boards" element={<BoardsPage />} />
                 <Route path="/dashboard" element={<DashboardPage />} />
@@ -108,7 +116,7 @@ function Mounted() {
                 <Route path="/overview" element={<Navigate to="/home" replace />} />
               </Route>
             </Route>
-            <Route path="*" element={<Navigate to={HOME_ROUTE} replace />} />
+            <Route path="*" element={IS_FORGE ? <PersonaLanding /> : <Navigate to={HOME_ROUTE} replace />} />
           </Routes>
   )
 }

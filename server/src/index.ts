@@ -44,6 +44,7 @@ export const stalled = actions.stalled
 export const explainPath = actions.explainPath
 export const capacity = actions.capacity
 export const draftJira = actions.draftJira
+export const brief = actions.brief
 
 // ── Lifecycle: seed the demo workspace when the app is installed or upgraded ─
 

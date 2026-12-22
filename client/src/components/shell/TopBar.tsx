@@ -1,17 +1,19 @@
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { ArrowLeft, Check, ChevronDown, Command, Search } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Command, Moon, Search, Sun } from 'lucide-react'
 import { Logo } from '../Logo'
 import { useAppState } from '../../state/AppState'
 import { PERSONAS, PERSONA_ORDER } from '../../state/personas'
 import { ROUTES } from '../../routes'
 import { Menu, MenuItem } from './Menu'
 import { StartGuideButton } from '../../guide/GuidePanel'
+import { usePlatform } from '../../forge/Platform'
 
 const TOP_LINKS = [
+  { label: 'Brief', to: ROUTES.brief, match: (p: string) => p === ROUTES.brief },
   { label: 'Home', to: ROUTES.home, match: (p: string) => p === ROUTES.home },
   { label: 'Boards', to: ROUTES.boards, match: (p: string) => p.startsWith(ROUTES.boards) },
   {
-    label: 'Dashboards',
+    label: 'Analysis',
     to: ROUTES.map,
     match: (p: string) => p.startsWith('/dashboard') || p.startsWith(ROUTES.simulator) || p.startsWith(ROUTES.reports) || p.startsWith(ROUTES.explore),
   },
@@ -21,10 +23,14 @@ const TOP_LINKS = [
 
 export function TopBar() {
   const { pathname } = useLocation()
-  const { persona, setPersona, setPaletteOpen } = useAppState()
+  const { persona, personaConfig, setPersona, setPaletteOpen, theme, setTheme } = useAppState()
+  const dark = theme === 'dark'
+  const { context } = usePlatform()
+  const live = context?.mode === 'live'
+  const siteName = context?.siteUrl ? context.siteUrl.replace(/^https?:\/\//, '').replace(/\.atlassian\.net\/?$/, '') : null
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-slate-200/90 bg-white px-3 sm:px-4">
+    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-slate-200/90 bg-surface px-3 sm:px-4">
       <div className="flex items-center gap-2">
         <Link
           to={ROUTES.landing}
@@ -34,7 +40,7 @@ export function TopBar() {
           <ArrowLeft size={14} />
           <span className="hidden sm:inline">Back</span>
         </Link>
-        <Logo showWordmark variant="light" to={ROUTES.home} />
+        <Logo showWordmark variant="light" to={personaConfig.landing} />
         <Menu
           label="Workspace"
           trigger={({ toggle, open }) => (
@@ -55,7 +61,11 @@ export function TopBar() {
               <MenuItem active onSelect={close} description="4 teams · Jira, Confluence, Goals">
                 The Company
               </MenuItem>
-              <p className="px-2.5 py-1.5 text-[11px] text-slate-400">Demo workspace — mock data only</p>
+              <p className="px-2.5 py-1.5 text-[11px] text-slate-400">
+                {live
+                  ? `Live from ${siteName ?? 'this site'} · ${context?.live?.issues ?? 0} Jira issues, ${context?.live?.decisions ?? 0} decisions`
+                  : 'Demo workspace — sample data. Turn on live mode in Admin → Connections.'}
+              </p>
             </>
           )}
         </Menu>
@@ -91,7 +101,7 @@ export function TopBar() {
         >
           <Search size={12} />
           <span className="w-28 text-left">Search</span>
-          <kbd className="ml-3 inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1 py-0.5 font-mono text-[10px] text-slate-400">
+          <kbd className="ml-3 inline-flex items-center gap-0.5 rounded border border-slate-200 bg-surface px-1 py-0.5 font-mono text-[10px] text-slate-400">
             <Command size={9} />K
           </kbd>
         </button>
@@ -137,6 +147,15 @@ export function TopBar() {
             </>
           )}
         </Menu>
+        <button
+          type="button"
+          onClick={() => setTheme(dark ? 'light' : 'dark')}
+          aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+          className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"
+        >
+          {dark ? <Sun size={14} /> : <Moon size={14} />}
+        </button>
         <div
           className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white"
           aria-label="Signed in as ImpactMesh demo user"

@@ -56,13 +56,13 @@ export function MapPreview() {
   return (
     <Link
       to="/dashboard"
-      className="group relative block h-[260px] overflow-hidden rounded-xl border border-slate-200 bg-[#F4F5F7] transition hover:border-emerald-200"
+      className="group relative block h-[260px] overflow-hidden rounded-xl border border-slate-200 bg-canvas transition hover:border-emerald-200"
       aria-label="Open the Impact Map"
     >
       <div className="pointer-events-none h-full">
         <FlowGraph nodes={nodes} edges={edges} interactive={false} controls={false} ariaLabel="Impact map preview" fitPadding={0.08} />
       </div>
-      <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-md transition group-hover:text-emerald-700">
+      <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-slate-700 shadow-md transition group-hover:text-emerald-700">
         Open Impact Map <ArrowUpRight size={13} />
       </span>
     </Link>

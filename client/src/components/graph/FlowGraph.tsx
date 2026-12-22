@@ -93,7 +93,7 @@ export function FlowGraph({
           proOptions={{ hideAttribution: true }}
           className="im-flow"
         >
-          <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#cbd5e1" />
+          <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="var(--color-slate-300)" />
           {controls && interactive && <Controls showInteractive={false} position="bottom-left" />}
           <Fitter fitKey={fitKey} padding={fitPadding} count={nodes.length} />
           {children}

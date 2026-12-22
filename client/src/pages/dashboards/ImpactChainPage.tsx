@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Layer, Rectangle, ResponsiveContainer, Sankey, Tooltip } from 'recharts'
-import { Lock, Pencil } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { PageFrame, PageHeader } from '../../components/shell/PageFrame'
 import {
   Avatar,
@@ -33,6 +33,7 @@ import type { FinancialProfile, Health } from '../../data/types'
 import { shortDate, usd, usdShort } from '../../lib/format'
 import { useCan } from '../../forge/Platform'
 import { useWrite } from '../../hooks/useWrite'
+import { FieldInput } from '../../components/shared/FieldInput'
 
 type SNode = { name: string; health: Health; kind: 'goal' | 'initiative' | 'epic' | 'tickets'; id: string; value?: number; amount?: number }
 
@@ -279,61 +280,6 @@ function ProfileEditor({ profile }: { profile: FinancialProfile }) {
   )
 }
 
-function FieldInput({
-  label,
-  kind,
-  value,
-  onSave,
-  readOnly = false,
-}: {
-  label: string
-  kind: 'usd' | 'pct' | 'date'
-  value: number | string
-  onSave: (v: number | string) => void
-  /** Financial inputs are owned by people with the CFO role; everyone else sees them read-only. */
-  readOnly?: boolean
-}) {
-  const [draft, setDraft] = useState<string | null>(null)
-  const commit = () => {
-    if (draft === null) return
-    const v = kind === 'date' ? draft : Number(draft.replace(/[^0-9.]/g, ''))
-    if (kind !== 'date' && (Number.isNaN(v) || (v as number) < 0)) {
-      setDraft(null)
-      return
-    }
-    if (String(v) !== String(value)) onSave(v)
-    setDraft(null)
-  }
-  const display = kind === 'usd' ? usd(Number(value)) : kind === 'pct' ? `${value}%` : String(value)
-  return (
-    <label className="block">
-      <span className="flex items-center gap-1 text-[10.5px] text-slate-500">
-        {label} {!readOnly && <Pencil size={9} className="text-slate-300" />}
-      </span>
-      <input
-        readOnly={readOnly}
-        title={readOnly ? 'Only the CFO role can edit financial inputs.' : undefined}
-        type={kind === 'date' ? 'date' : 'text'}
-        inputMode={kind === 'date' ? undefined : 'decimal'}
-        value={draft ?? (kind === 'date' ? String(value) : display)}
-        onFocus={() => !readOnly && setDraft(String(value))}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-          if (e.key === 'Escape') {
-            setDraft(null)
-            ;(e.target as HTMLInputElement).blur()
-          }
-        }}
-        className={`mt-0.5 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 font-mono text-[12.5px] text-slate-800 outline-none ${
-          readOnly ? 'cursor-default bg-slate-50' : 'bg-white focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100'
-        }`}
-      />
-    </label>
-  )
-}
-
 // ── Sankey renderers ───────────────────────────────────────────────────────
 
 type NodeProps = { x?: number; y?: number; width?: number; height?: number; payload?: SNode & { value: number }; onSelect?: (id: string) => void }
@@ -350,7 +296,7 @@ function ChainNode({ x = 0, y = 0, width = 0, height = 0, payload, onSelect }: N
         y={y + height / 2}
         dy="0.35em"
         fontSize={11.5}
-        fill="#0f172a"
+        className="fill-slate-900"
         fontWeight={payload.kind === 'goal' ? 600 : 500}
         style={{ cursor: payload.kind === 'initiative' ? 'pointer' : 'default', fontFamily: 'Outfit' }}
         onClick={() => onSelect?.(payload.id)}
@@ -358,7 +304,7 @@ function ChainNode({ x = 0, y = 0, width = 0, height = 0, payload, onSelect }: N
         {payload.name}
       </text>
       {(isEpic || payload.kind === 'goal') && (
-        <text x={x + width + 8} y={y + height / 2 + 14} dy="0.35em" fontSize={10} fill="#64748b" style={{ fontFamily: 'IBM Plex Mono' }}>
+        <text x={x + width + 8} y={y + height / 2 + 14} dy="0.35em" fontSize={10} className="fill-slate-500" style={{ fontFamily: 'IBM Plex Mono' }}>
           {usdShort(payload.amount ?? payload.value)}
         </text>
       )}
@@ -394,7 +340,7 @@ function ChainTooltip({ active, payload }: { active?: boolean; payload?: { paylo
   const p = payload?.[0]?.payload?.payload
   if (!active || !p) return null
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11.5px] shadow-lg">
+    <div className="rounded-lg border border-slate-200 bg-surface px-3 py-2 text-[11.5px] shadow-lg">
       {p.formula ? <p className="font-mono text-slate-700">{p.formula}</p> : <p className="text-slate-700">{p.name}</p>}
       <Pill tone="neutral" className="mt-1">
         Illustrative — demo assumptions

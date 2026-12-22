@@ -9,6 +9,8 @@ export type PersonaConfig = {
   personId: string
   /** What this persona sees first. */
   emphasis: string
+  /** Where the app opens for this persona: executives get the one-screen brief. */
+  landing: '/brief' | '/home'
   kpiOrder: string[]
   homeOrder: HomeSection[]
   insightSort: 'value' | 'severity'
@@ -22,6 +24,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     title: 'Chief Executive',
     personId: 'nina',
     emphasis: 'Goals and outcomes first',
+    landing: '/brief',
     kpiOrder: ['value-at-risk', 'on-track', 'decisions-stalled', 'critical-blocked', 'over-capacity'],
     homeOrder: ['goals', 'attention', 'map', 'activity'],
     insightSort: 'severity',
@@ -32,6 +35,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     title: 'Chief Financial Officer',
     personId: 'elena',
     emphasis: '$ exposure first',
+    landing: '/brief',
     kpiOrder: ['value-at-risk', 'decisions-stalled', 'on-track', 'critical-blocked', 'over-capacity'],
     homeOrder: ['attention', 'goals', 'activity', 'map'],
     insightSort: 'value',
@@ -42,6 +46,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     title: 'Chief Technology Officer',
     personId: 'sam',
     emphasis: 'Dependencies and critical path first',
+    landing: '/home',
     kpiOrder: ['critical-blocked', 'over-capacity', 'value-at-risk', 'decisions-stalled', 'on-track'],
     homeOrder: ['attention', 'map', 'goals', 'activity'],
     insightSort: 'severity',
@@ -52,6 +57,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     title: 'Program Management Office',
     personId: 'kate',
     emphasis: 'Decisions and delivery status first',
+    landing: '/home',
     kpiOrder: ['decisions-stalled', 'critical-blocked', 'on-track', 'value-at-risk', 'over-capacity'],
     homeOrder: ['attention', 'activity', 'goals', 'map'],
     insightSort: 'severity',
@@ -62,6 +68,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     title: 'Platform team lead',
     personId: 'priya',
     emphasis: 'Your team’s tickets and blockers first',
+    landing: '/home',
     kpiOrder: ['critical-blocked', 'over-capacity', 'decisions-stalled', 'value-at-risk', 'on-track'],
     homeOrder: ['team', 'attention', 'activity', 'map', 'goals'],
     insightSort: 'severity',
@@ -93,7 +100,7 @@ export const PERMISSIONS: { key: Exclude<CapabilityKey, 'admin'>; capability: st
   { key: 'financials.view', capability: 'View financial exposure', personas: ['ceo', 'cfo', 'cto', 'pmo', 'lead'] },
   { key: 'financials.edit', capability: 'Edit financial inputs', personas: ['cfo'] },
   { key: 'relationships.review', capability: 'Review AI-inferred relationships', personas: ['cto', 'pmo'] },
-  { key: 'jira.write', capability: 'Approve Jira write-back', personas: ['cto', 'pmo', 'lead'] },
+  { key: 'jira.write', capability: 'Approve Jira write-back', personas: ['ceo', 'cfo', 'cto', 'pmo', 'lead'] },
   { key: 'reports.publish', capability: 'Publish reports to Confluence', personas: ['ceo', 'cfo', 'cto', 'pmo'] },
   { key: 'rules.edit', capability: 'Change rules & thresholds', personas: ['pmo'] },
   { key: 'simulator.run', capability: 'Run Impact Simulator', personas: ['ceo', 'cfo', 'cto', 'pmo', 'lead'] },

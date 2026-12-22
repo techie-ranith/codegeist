@@ -83,7 +83,7 @@ export function OrgMapWorkspace({ variant = 'embedded' }: OrgMapWorkspaceProps) 
 
   const shell = (
     <div
-      className={`flex flex-col bg-[#F4F5F7] ${
+      className={`flex flex-col bg-canvas ${
         fullscreen
           ? 'h-full min-h-0 w-full'
           : 'min-h-[640px] overflow-hidden rounded-2xl border border-slate-200/80 shadow-[0_30px_80px_rgba(0,0,0,0.35)] md:min-h-[720px]'
@@ -91,7 +91,7 @@ export function OrgMapWorkspace({ variant = 'embedded' }: OrgMapWorkspaceProps) 
     >
       {/* Top nav — in fullscreen the shared AppShell renders the real, routed top bar */}
       {!fullscreen && (
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-slate-200/90 bg-white px-3 sm:px-4">
+      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-slate-200/90 bg-surface px-3 sm:px-4">
         <div className="flex items-center gap-2">
           {fullscreen && (
             <Link
@@ -132,7 +132,7 @@ export function OrgMapWorkspace({ variant = 'embedded' }: OrgMapWorkspaceProps) 
           <div className="hidden items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-400 sm:flex">
             <Search size={12} />
             <span>Search</span>
-            <kbd className="ml-3 inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1 py-0.5 text-[10px] text-slate-400">
+            <kbd className="ml-3 inline-flex items-center gap-0.5 rounded border border-slate-200 bg-surface px-1 py-0.5 text-[10px] text-slate-400">
               <Command size={9} />K
             </kbd>
           </div>
@@ -153,7 +153,7 @@ export function OrgMapWorkspace({ variant = 'embedded' }: OrgMapWorkspaceProps) 
       <div className="relative flex min-h-0 flex-1">
         {/* Left rail (embedded preview only) */}
         {!fullscreen && (
-        <aside className="hidden w-12 shrink-0 flex-col items-center gap-1 border-r border-slate-200/90 bg-white py-3 sm:flex">
+        <aside className="hidden w-12 shrink-0 flex-col items-center gap-1 border-r border-slate-200/90 bg-surface py-3 sm:flex">
           {LEFT_RAIL.map(({ icon: Icon, label, active }) => (
             <button
               key={label}
@@ -178,11 +178,11 @@ export function OrgMapWorkspace({ variant = 'embedded' }: OrgMapWorkspaceProps) 
             className="pointer-events-none absolute inset-0 opacity-60"
             style={{
               backgroundImage:
-                'radial-gradient(circle, #cbd5e1 1px, transparent 1px)',
+                'radial-gradient(circle, var(--color-slate-300) 1px, transparent 1px)',
               backgroundSize: '22px 22px',
             }}
           />
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.9)_0%,transparent_70%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--im-surface)_90%,transparent)_0%,transparent_70%)]" />
 
           <div
             className={`relative h-full w-full ${
@@ -221,7 +221,7 @@ export function OrgMapWorkspace({ variant = 'embedded' }: OrgMapWorkspaceProps) 
 
           <button
             type="button"
-            className="absolute right-3 bottom-3 z-40 rounded-full bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-md lg:hidden"
+            className="absolute right-3 bottom-3 z-40 rounded-full bg-surface px-3 py-2 text-xs font-medium text-slate-700 shadow-md lg:hidden"
             onClick={() => setPanelOpen((v) => !v)}
           >
             {panelOpen ? 'Hide panel' : 'Show context'}
@@ -230,7 +230,7 @@ export function OrgMapWorkspace({ variant = 'embedded' }: OrgMapWorkspaceProps) 
 
         {/* Right panels */}
         <aside
-          className={`flex w-full shrink-0 flex-col border-l border-slate-200/90 bg-[#FAFBFC] lg:w-[320px] ${
+          className={`flex w-full shrink-0 flex-col border-l border-slate-200/90 bg-canvas-subtle lg:w-[320px] ${
             panelOpen ? 'flex' : 'hidden lg:flex'
           } ${
             compact && !fullscreen

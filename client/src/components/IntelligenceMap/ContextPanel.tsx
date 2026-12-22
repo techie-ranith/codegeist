@@ -21,7 +21,7 @@ const TOOLBAR = [
   { icon: MessageSquare, label: 'Comments', to: '/dashboards/decisions' },
 ]
 
-export function ContextPanel({ selectedNodeId, onSelectNode, insights, label = 'C1 Context' }: Props) {
+export function ContextPanel({ selectedNodeId, onSelectNode, insights, label = 'Context' }: Props) {
   useStoreVersion()
   const source = insights ?? insightsNow()
   const alerts = [...source].sort((a, b) => {

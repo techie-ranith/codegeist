@@ -95,12 +95,12 @@ export function CommandPalette() {
   let lastGroup = ''
   return createPortal(
     <div className="fixed inset-0 z-[250] flex items-start justify-center px-4 pt-[12vh]">
-      <div className="absolute inset-0 bg-slate-900/25 backdrop-blur-[2px]" onClick={() => setPaletteOpen(false)} aria-hidden />
+      <div className="absolute inset-0 bg-scrim/25 backdrop-blur-[2px]" onClick={() => setPaletteOpen(false)} aria-hidden />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="animate-modal-in relative w-full max-w-[600px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.25)]"
+        className="animate-modal-in relative w-full max-w-[600px] overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-[0_30px_80px_rgba(15,23,42,0.25)]"
       >
         <div className="flex items-center gap-2.5 border-b border-slate-100 px-4">
           <Search size={15} className="text-slate-400" />
@@ -154,7 +154,7 @@ export function CommandPalette() {
                 >
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                      i === index ? 'bg-white text-emerald-600' : 'bg-slate-100 text-slate-500'
+                      i === index ? 'bg-surface text-emerald-600' : 'bg-slate-100 text-slate-500'
                     }`}
                   >
                     <Icon size={14} strokeWidth={1.75} />

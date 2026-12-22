@@ -261,6 +261,8 @@ export type Report = {
   /** Simulation result frozen at publish time, so a published report's numbers don't drift. */
   snapshot?: SimulationResult
   summary: string
+  /** `brief`: an executive brief — the brief leads the page, the simulation is the evidence. */
+  kind?: 'simulation' | 'brief'
 }
 
 export type DataSource = {

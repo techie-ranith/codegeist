@@ -213,7 +213,7 @@ export function MissionControlPage() {
               </span>
             </div>
           </div>
-          <div className="relative min-h-0 flex-1 bg-[#F4F5F7]">
+          <div className="relative min-h-0 flex-1 bg-canvas">
             {graph.loading && !graph.data ? (
               <div className="p-4">
                 <SkeletonCard lines={12} />
@@ -343,7 +343,7 @@ function SlipPanel({
           onChange={(e) => setSlip(Number(e.target.value))}
           className="range-emerald mt-1.5 w-full"
         />
-        <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+        <div className="mt-3 rounded-xl border border-slate-200 bg-surface p-3">
           <p className="text-[11px] text-slate-500">Exposure</p>
           <Money value={preview.totals.total} calculations={preview.calculations} size="lg" />
           <p className="mt-1 text-[11px] text-slate-500">

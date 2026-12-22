@@ -8,7 +8,7 @@ export function Skeleton({ className = '' }: { className?: string }) {
 
 export function SkeletonCard({ lines = 3, className = '' }: { lines?: number; className?: string }) {
   return (
-    <div className={`rounded-xl border border-slate-200 bg-white p-4 ${className}`} aria-hidden>
+    <div className={`rounded-xl border border-slate-200 bg-surface p-4 ${className}`} aria-hidden>
       <Skeleton className="h-3 w-24" />
       <Skeleton className="mt-3 h-5 w-2/3" />
       {Array.from({ length: lines }).map((_, i) => (
@@ -46,7 +46,7 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white/60 px-6 py-10 text-center">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-surface/60 px-6 py-10 text-center">
       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
         {icon ?? <Inbox size={18} strokeWidth={1.5} />}
       </span>

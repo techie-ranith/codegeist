@@ -77,7 +77,7 @@ function IsoNodeImpl({ data, id }: NodeProps<IsoFlowNode>) {
           <span className="animate-pulse-ring absolute inset-0 rounded-[18px]" style={{ boxShadow: `0 0 0 2px ${colors.border}` }} aria-hidden />
         )}
         <div
-          className="relative flex items-center justify-center rounded-2xl bg-white"
+          className="relative flex items-center justify-center rounded-2xl bg-surface"
           style={{
             width: tile,
             height: tile,
@@ -90,7 +90,7 @@ function IsoNodeImpl({ data, id }: NodeProps<IsoFlowNode>) {
           <div className="absolute inset-x-2 -bottom-[5px] h-[5px] rounded-b-xl opacity-25" style={{ background: colors.border }} />
           <Icon size={sm ? 20 : 25} strokeWidth={1.5} style={{ color: colors.border }} className="relative" />
           {data.delay !== undefined && data.delay > 0 && (
-            <span className="absolute -top-2 -right-3 rounded-full border border-rose-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-500 shadow-sm">
+            <span className="absolute -top-2 -right-3 rounded-full border border-rose-200 bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-500 shadow-sm">
               +{data.delay}d
             </span>
           )}
@@ -100,8 +100,8 @@ function IsoNodeImpl({ data, id }: NodeProps<IsoFlowNode>) {
       <svg viewBox="0 0 160 90" style={{ width: w, height: sm ? 58 : 72 }} className="relative z-10" aria-hidden>
         <defs>
           <linearGradient id={`plat-${id}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="100%" stopColor="#f1f5f9" />
+            <stop offset="0%" style={{ stopColor: 'var(--im-surface)' }} />
+            <stop offset="100%" style={{ stopColor: 'var(--color-slate-100)' }} />
           </linearGradient>
         </defs>
         <ellipse cx="80" cy="78" rx="48" ry="8" fill="#94a3b8" opacity="0.22" />
@@ -138,7 +138,7 @@ export type LaneFlowNode = Node<LaneNodeData, 'lane'>
 export function LaneNode({ data }: NodeProps<LaneFlowNode>) {
   return (
     <div
-      className="pointer-events-none relative rounded-2xl border border-dashed border-slate-200 bg-white/40"
+      className="pointer-events-none relative rounded-2xl border border-dashed border-slate-200 bg-surface/40"
       style={{ width: data.width, height: data.height }}
     >
       <span className="absolute top-2 left-3 font-mono text-[10px] tracking-[0.14em] text-slate-400 uppercase">{data.label}</span>

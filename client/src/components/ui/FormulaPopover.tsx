@@ -91,7 +91,7 @@ export function FormulaPopover({ calculations, title = 'How is this calculated?'
             id={id}
             role="dialog"
             aria-label={title}
-            className="fixed z-[200] w-[340px] rounded-xl border border-slate-200 bg-white p-3.5 text-left shadow-[0_18px_50px_rgba(15,23,42,0.18)]"
+            className="fixed z-[200] w-[340px] rounded-xl border border-slate-200 bg-surface p-3.5 text-left shadow-[0_18px_50px_rgba(15,23,42,0.18)]"
             style={{ top: pos.top, left: pos.left }}
             onClick={(e) => e.stopPropagation()}
           >

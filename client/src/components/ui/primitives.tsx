@@ -8,9 +8,9 @@ type Size = 'xs' | 'sm' | 'md'
 
 const VARIANT: Record<Variant, string> = {
   primary: 'bg-emerald-600 text-white hover:bg-emerald-700 border border-emerald-600 shadow-sm',
-  secondary: 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300 hover:bg-slate-50',
+  secondary: 'bg-surface text-slate-700 border border-slate-200 hover:border-slate-300 hover:bg-slate-50',
   ghost: 'text-slate-600 hover:bg-slate-100 border border-transparent',
-  danger: 'bg-white text-rose-600 border border-rose-200 hover:bg-rose-50',
+  danger: 'bg-surface text-rose-600 border border-rose-200 hover:bg-rose-50',
   subtle: 'bg-emerald-50 text-emerald-700 border border-emerald-100 hover:bg-emerald-100',
 }
 
@@ -90,7 +90,7 @@ export function Avatar({
       <span
         title={title ?? 'Unassigned'}
         aria-label={title ?? 'Unassigned'}
-        className="inline-flex shrink-0 items-center justify-center rounded-full border border-dashed border-slate-300 bg-white text-[9px] text-slate-400"
+        className="inline-flex shrink-0 items-center justify-center rounded-full border border-dashed border-slate-300 bg-surface text-[9px] text-slate-400"
         style={{ width: size, height: size }}
       >
         ?
@@ -164,7 +164,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             className={`inline-flex items-center gap-1.5 rounded-full font-medium transition ${
               size === 'xs' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
-            } ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+            } ${active ? 'bg-surface text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
           >
             {o.label}
             {o.count !== undefined && (
@@ -210,7 +210,7 @@ export function Toggle({
         className={`relative mt-0.5 inline-flex h-4 w-7 shrink-0 rounded-full transition disabled:cursor-not-allowed ${checked ? 'bg-emerald-500' : 'bg-slate-300'}`}
       >
         <span
-          className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-transform ${
+          className={`absolute top-0.5 h-3 w-3 rounded-full bg-surface shadow transition-transform ${
             checked ? 'translate-x-3.5' : 'translate-x-0.5'
           }`}
         />
@@ -262,7 +262,7 @@ export function ConfidenceBar({ confirmed, inferred }: { confirmed: number; infe
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1 py-0.5 font-mono text-[10px] text-slate-400">
+    <kbd className="inline-flex items-center gap-0.5 rounded border border-slate-200 bg-surface px-1 py-0.5 font-mono text-[10px] text-slate-400">
       {children}
     </kbd>
   )

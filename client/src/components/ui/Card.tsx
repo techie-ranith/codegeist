@@ -10,7 +10,7 @@ export function Card({ selected, padded = true, interactive, className = '', chi
   return (
     <div
       className={`rounded-xl border ${
-        selected ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-white'
+        selected ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-surface'
       } shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_14px_rgba(15,23,42,0.03)] ${
         interactive ? 'transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(15,23,42,0.08)]' : ''
       } ${padded ? 'p-4' : ''} ${className}`}

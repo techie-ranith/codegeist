@@ -14,7 +14,7 @@ export function TicketCard({ issue, onOpen }: { issue: IssueView; onOpen: (key: 
       tabIndex={0}
       onClick={() => onOpen(issue.key)}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen(issue.key))}
-      className={`group cursor-pointer rounded-xl border bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(15,23,42,0.08)] ${
+      className={`group cursor-pointer rounded-xl border bg-surface p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(15,23,42,0.08)] ${
         issue.critical && issue.status !== 'done' ? 'border-rose-200' : 'border-slate-200'
       }`}
       aria-label={`${issue.key} ${issue.title}`}

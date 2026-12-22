@@ -16,6 +16,7 @@ import type { Deps } from './handlers'
 import { usd } from './shared/lib/format'
 import { explainSimulation, findTarget, pathTo } from './shared/services/explain'
 import {
+  briefNow,
   decisionsNow,
   deferredSummaryNow,
   describeNode,
@@ -216,6 +217,56 @@ export function createActions(deps: Deps) {
               lead: personName(t.leadId),
               overThreshold: t.capacityPct > threshold,
             })),
+        }
+      }),
+
+    brief: (payload: ActionPayload, runtime?: Runtime) =>
+      guarded(deps, 'get-executive-brief', async () => {
+        await prepare(deps, payload, runtime)
+        const b = briefNow()
+        const r = b.recommendation
+        const lights = { healthy: 'green', watch: 'amber', attention: 'red', info: 'grey' } as const
+        return {
+          headline: b.headline,
+          valueAtRisk: usd(b.valueAtRisk.total),
+          valueAtRiskFormula: b.valueAtRisk.note ?? null,
+          stalledDecisions: { count: b.stalled.count, totalDeferred: usd(b.stalled.total), thresholdDays: b.stalled.threshold },
+          biggestCause: b.topRisk
+            ? {
+                name: b.topRisk.label,
+                ref: b.topRisk.ref ?? null,
+                owner: b.topRisk.ownerName,
+                why: b.topRisk.reason,
+                amount: usd(b.topRisk.value),
+                waitingOnDecision: b.topRisk.waitingOn
+                  ? `${b.topRisk.waitingOn.key} “${b.topRisk.waitingOn.title}” (owner ${b.topRisk.waitingOn.ownerName}, ${b.topRisk.waitingOn.daysSinceUpdate} days without an update)`
+                  : null,
+              }
+            : null,
+          recommendation: r
+            ? {
+                interventionId: r.id,
+                title: r.title,
+                description: r.description,
+                daysRecovered: `${r.daysRecovered} of ${r.slipDays} days`,
+                lossAvoided: usd(r.avoided.result),
+                lossAvoidedFormula: r.avoided.expression,
+                cost: usd(r.cost.result),
+                risk: `${r.risk} — ${r.riskNote}`,
+                approveIn: '/brief',
+                draftWith: { targetId: r.targetId, days: r.slipDays, interventionId: r.id },
+              }
+            : null,
+          goals: b.goals.map((g) => ({
+            goal: g.title,
+            light: lights[g.health],
+            status: g.status,
+            progress: `${g.progressPct}%`,
+            owner: g.ownerName,
+            exposureIfWorkSlips: `${usd(g.exposure.total)} over ${g.exposure.days} days`,
+          })),
+          goalsOnTrack: `${b.goalsOnTrack} of ${b.goals.length}`,
+          openInImpactMesh: '/brief',
         }
       }),
 

@@ -10,8 +10,13 @@ import { usd } from '../lib/format'
 import type { SimulationResult } from '../lib/impact'
 import { getState } from './store.core'
 import {
+  briefNow,
   decisionsNow,
   deferredSummaryNow,
+  goalsNow,
+  hiddenBlockersNow,
+  issuesNow,
+  listPeople,
   describeNode,
   getTeam,
   graphSnapshot,
@@ -181,6 +186,126 @@ function parseDays(prompt: string, fallback: number): number {
   return n
 }
 
+/** Words that ask for the overall picture rather than one item. */
+const OVERVIEW = /\b(brief|summary|summari[sz]e|overview|status|how are we|how is it going|how('|’)?s it going|what should|recommend|priorit|focus|next step|worr|biggest|top risk|at risk|value at risk|health)\b/
+const MONEY = /\b(cost|money|dollars?|exposure|spend|loss|lose|\$)/
+const BLOCKED = /\b(block(ed|er|ers|ing)?|stuck|waiting on|bottleneck)\b/
+const GOALS = /\b(goals?|okrs?|objectives?|outcomes?)\b/
+
+function overviewAnswer(prompt: string, preface?: string): AskAnswer {
+  const b = briefNow()
+  const r = b.recommendation
+  return {
+    id: `${Date.now()}`,
+    prompt,
+    paragraphs: [
+      ...(preface ? [preface] : []),
+      b.headline,
+      ...(r
+        ? [
+            `Recommended: ${r.title}. ${r.description} It recovers ${r.daysRecovered} of ${r.slipDays} days and avoids ${usd(r.avoided.result)} of loss, for ${
+              r.cost.result ? usd(r.cost.result) : 'no extra spend'
+            } (${r.risk} risk).`,
+          ]
+        : []),
+      `${b.goalsOnTrack} of ${b.goals.length} strategic goals are on track, and ${b.stalled.count} decisions are stalled ${b.stalled.threshold}+ days, deferring ${usd(b.stalled.total)}.`,
+    ],
+    list: b.goals.map((g) => ({
+      label: g.title,
+      meta: `${g.status} · ${g.progressPct}% done · ${g.ownerName}`,
+      value: usd(g.exposure.total),
+      href: `/explore?id=${g.id}`,
+    })),
+    sources: b.topRisk ? [{ kind: b.topRisk.kind === 'decision' ? 'confluence' : 'jira', label: `${b.topRisk.ref ?? ''} ${b.topRisk.label}`.trim(), href: b.topRisk.href }] : [],
+    ...(r ? { simulatorHref: `/simulator?target=${r.targetId}&days=${r.slipDays}` } : {}),
+  }
+}
+
+const AMBIGUOUS_NAMES = new Set(['dev'])
+
+function personAnswer(prompt: string, p: string): AskAnswer | null {
+  const person = listPeople().find((x) => {
+    const first = x.name.split(' ')[0].toLowerCase()
+    // A first name that is also an everyday word ("dev") only counts as the full name.
+    const firstOk = first.length > 2 && !AMBIGUOUS_NAMES.has(first) && new RegExp(`\\b${first}\\b`).test(p)
+    return firstOk || p.includes(x.name.toLowerCase())
+  })
+  if (!person) return null
+  const owned = decisionsNow().filter((d) => d.ownerId === person.id)
+  const escalated = decisionsNow().filter((d) => d.deferred && d.escalation?.to === person.id)
+  const open = issuesNow().filter((i) => i.assigneeId === person.id && i.status !== 'done')
+  const blocked = open.filter((i) => i.status === 'blocked')
+  const deferred = owned.reduce((s, d) => s + (d.deferred?.result ?? 0), 0)
+  return {
+    id: `${Date.now()}`,
+    prompt,
+    paragraphs: [
+      `${person.name} (${person.role}) owns ${owned.length} decision${owned.length === 1 ? '' : 's'} and has ${open.length} open Jira item${open.length === 1 ? '' : 's'}, ${blocked.length} of them blocked.`,
+      deferred
+        ? `Their stalled decisions defer ${usd(deferred)} of value (days stalled × value per day).`
+        : 'None of their decisions is stalled, so they defer no value right now.',
+      ...(escalated.length ? [`${escalated.length} stalled decision${escalated.length === 1 ? ' is' : 's are'} escalated to them: ${escalated.map((d) => d.key).join(', ')}.`] : []),
+    ],
+    list: [
+      ...owned.map((d) => ({
+        label: `${d.key} ${d.title}`,
+        meta: `decision · ${d.status.replace('_', ' ')} · ${d.daysSinceUpdate} days since update`,
+        value: d.deferred ? usd(d.deferred.result) : undefined,
+        href: `/dashboards/decisions/${d.id}`,
+      })),
+      ...open.slice(0, 8).map((i) => ({ label: `${i.key} ${i.title}`, meta: `Jira · ${i.status.replace('_', ' ')}`, href: `/boards?issue=${i.key}` })),
+    ],
+    sources: owned.slice(0, 3).map((d) => ({ kind: 'confluence' as const, label: d.confluencePage.title, href: `/dashboards/decisions/${d.id}` })),
+  }
+}
+
+function blockedAnswer(prompt: string): AskAnswer {
+  const hidden = hiddenBlockersNow().sort((a, b) => b.age - a.age)
+  const critical = issuesNow().filter((i) => i.critical && i.status === 'blocked')
+  return {
+    id: `${Date.now()}`,
+    prompt,
+    paragraphs: [
+      `${critical.length} critical-path item${critical.length === 1 ? ' is' : 's are'} blocked right now, and ${hidden.length} cross-team block${hidden.length === 1 ? '' : 's'} ${hidden.length === 1 ? 'has' : 'have'} been found.`,
+      ...(hidden[0]
+        ? [`The oldest is ${hidden[0].blocker.key} blocking ${hidden[0].blocked.key} for ${hidden[0].age} days${hidden[0].ownerId ? ` (owner ${personName(hidden[0].ownerId)})` : ', and nobody owns it'}.`]
+        : []),
+    ],
+    list: hidden.slice(0, 8).map((h) => ({
+      label: `${h.blocker.key} → ${h.blocked.key}`,
+      meta: `${h.age} days · ${h.ownerId ? personName(h.ownerId) : 'Unowned'}${h.impactedGoals.length ? ` · affects ${h.impactedGoals.map((g) => g.label).join(', ')}` : ''}`,
+      href: `/dashboards/mission-control?focus=${h.blocker.key}`,
+    })),
+    sources: [{ kind: 'jira', label: 'Dependencies', href: '/dashboards/mission-control' }],
+    ...(hidden[0] ? { simulatorHref: `/simulator?target=${hidden[0].blocker.key}&days=14` } : {}),
+  }
+}
+
+function goalsAnswer(prompt: string): AskAnswer {
+  const goals = goalsNow()
+  const label = { healthy: 'on track', watch: 'slipping', attention: 'at risk', info: 'monitoring' } as const
+  return {
+    id: `${Date.now()}`,
+    prompt,
+    paragraphs: [
+      goals.map((g) => `${g.title} is ${label[g.health]} at ${g.progressPct}%`).join('; ') + '.',
+      `The figure next to each goal is what a 30-day slip of the work behind it would cost.`,
+    ],
+    list: goals.map((g) => ({
+      label: g.title,
+      meta: `${label[g.health]} · ${g.progressPct}% · owner ${g.owner?.name ?? 'unassigned'}`,
+      value: usd(g.exposure.total),
+      href: `/explore?id=${g.id}`,
+    })),
+    sources: goals.map((g) => ({ kind: 'goal' as const, label: g.title, href: `/explore?id=${g.id}` })),
+  }
+}
+
+/**
+ * Answers a question from the deterministic engine. The wording is templated, so it
+ * understands a set of intents (an item by name or key, a person, decisions, blocks,
+ * goals, capacity, the overall picture); anything else gets the overall picture.
+ */
 export function answerPrompt(prompt: string): AskAnswer {
   const p = prompt.toLowerCase()
   const s = getState()
@@ -206,6 +331,9 @@ export function answerPrompt(prompt: string): AskAnswer {
       { kind: 'goal', label: 'Launch new onboarding experience', href: '/explore?id=g-onboarding' },
     ])
   }
+
+  const who = personAnswer(prompt, p)
+  if (who) return who
 
   if (p.includes('decision') || p.includes('stall')) {
     const summary = deferredSummaryNow()
@@ -239,7 +367,7 @@ export function answerPrompt(prompt: string): AskAnswer {
     }
   }
 
-  if ((p.includes('revenue') || p.includes('q4') || p.includes('goal')) && has('e-bill') && has('g-revenue')) {
+  if ((p.includes('revenue') || p.includes('q4')) && has('e-bill') && has('g-revenue')) {
     const ans = simAnswer(prompt, 'e-bill', 30, [
       { kind: 'goal', label: 'Grow digital revenue $5M', href: '/explore?id=g-revenue' },
       { kind: 'jira', label: 'GRW-62 Checkout via partner API gateway', href: '/boards?issue=GRW-62' },
@@ -251,6 +379,10 @@ export function answerPrompt(prompt: string): AskAnswer {
     ]
     return ans
   }
+
+  if (GOALS.test(p)) return goalsAnswer(prompt)
+
+  if (BLOCKED.test(p)) return blockedAnswer(prompt)
 
   if (p.includes('capacity') || p.includes('team')) {
     const teams = [...[getTeam('platform'), getTeam('growth'), getTeam('finance'), getTeam('operations')]].sort((a, b) => b.capacityPct - a.capacityPct)
@@ -275,17 +407,17 @@ export function answerPrompt(prompt: string): AskAnswer {
     }
   }
 
+  if (OVERVIEW.test(p)) return overviewAnswer(prompt)
+
   const target = findTarget(prompt)[0]
   if (target) return simAnswer(prompt, target.id, parseDays(p, 14), [])
 
-  return {
-    id: `${Date.now()}`,
+  if (MONEY.test(p)) return overviewAnswer(prompt)
+
+  return overviewAnswer(
     prompt,
-    paragraphs: [
-      'I can answer questions about dependencies, decisions, goals and the cost of delays across Jira and Confluence. Try one of the suggested prompts, or name an epic, decision or ticket.',
-    ],
-    sources: [],
-  }
+    'I couldn’t match that to a specific epic, decision, ticket or person, so here is the overall picture. Name one (e.g. “PLAT-101”, “DEC-07”, “Sam”) for a focused answer.',
+  )
 }
 
 export type TargetMatch = { id: string; kind: string; label: string; ref?: string; sub: string; score: number }

@@ -98,6 +98,18 @@ describe('financial inputs', () => {
     expect(snapshot.directory[ALICE]).toBe('Alice Ng')
   })
 
+  it('lets a CFO set a demo decision’s value per day and keeps it', async () => {
+    const { deps, kv, ctx } = setup()
+    const h = createHandlers(deps)
+    await asRole(kv, ALICE, 'cfo')
+    await h['decisions.setValue']({ id: 'd-idp', valuePerDay: 25000 }, ctx())
+    const { snapshot } = await h.boot(null, ctx())
+    const d = snapshot.state.decisions.find((x) => x.id === 'd-idp')!
+    expect(d.valuePerDay).toBe(25000)
+    expect(d.changeLog.at(-1)).toMatchObject({ field: 'Value per day', before: '$20,000', after: '$25,000' })
+    expect(await code(h['decisions.setValue']({ id: 'd-nope', valuePerDay: 1 }, ctx()))).toBe('NOT_FOUND')
+  })
+
   it('refuses everyone else server-side, whatever the UI shows', async () => {
     const { deps, kv, ctx } = setup()
     const h = createHandlers(deps)
@@ -242,6 +254,25 @@ describe('reports', () => {
     expect(await kv.get(K.reportSnapshot('rep-erp'))).toBeTruthy()
   })
 
+  it('publishes an executive brief with the headline and recommendation ahead of the evidence', async () => {
+    const { deps, kv, confluence, ctx } = setup()
+    const h = createHandlers(deps)
+    await asRole(kv, ALICE, 'cfo')
+    await kv.set(K.config, { reportSpaceKey: 'PMO' })
+
+    const { report } = await h['reports.create']({ title: 'Executive brief', targetId: 'e-auth', delayDays: 30, kind: 'brief' }, ctx())
+    expect(report.kind).toBe('brief')
+    expect(report.summary).toMatch(/^\$3\.4M of planned value is at risk\./)
+
+    await h['reports.publish']({ id: report.id }, ctx())
+    const storage = confluence.pages[0].storage
+    const at = (s: string) => storage.indexOf(s)
+    expect(at('Recommendation: Escalate DEC-07 to Sam Adeyemi')).toBeGreaterThan(-1)
+    expect(storage).toContain('$1,061,195')
+    expect(at('Strategic goals')).toBeLessThan(at('Evidence: the biggest single cause'))
+    expect(at('Evidence: the biggest single cause')).toBeLessThan(at('Exposure and formulas'))
+  })
+
   it('creates reports for anyone who can run the simulator, validating the target', async () => {
     const { deps, ctx } = setup()
     const h = createHandlers(deps)
@@ -370,6 +401,57 @@ describe('live mode', () => {
     await asRole(kv, ALICE, 'pmo')
     await h['rules.update']({ patch: { stallThresholdDays: 20 } }, ctx())
     expect((await kv.get<unknown[]>(K.issues))!.length).toBeGreaterThan(30) // still the seed
+  })
+
+  const decisionPage = (id: string, title: string) => ({
+    id,
+    title,
+    space: { key: 'IMPACT' },
+    history: { createdDate: '2026-09-01T00:00:00Z', createdBy: { accountId: BOB } },
+    version: { when: '2026-10-01T00:00:00Z', number: 1 },
+    body: { storage: { value: '<h2>Decision</h2><p>Decided.</p>' } },
+    _links: { webui: `/spaces/IMPACT/pages/${id}` },
+  })
+
+  async function liveDecisions(titles: Record<string, string>) {
+    const confluence = fakeConfluence()
+    confluence.decisions = Object.entries(titles).map(([id, title]) => decisionPage(id, title))
+    const env = setup({ jira: fakeJira({ issues: [issue('OPS-2')] }), confluence })
+    await env.kv.set(K.config, { mode: 'live', projectKeys: ['OPS'], decisionSpaceKeys: ['IMPACT'] })
+    return env
+  }
+
+  it('gives pages that mirror the demo decision keys the demo value per day, and every other page $0', async () => {
+    const { deps, ctx } = await liveDecisions({
+      '801': 'DEC-07 — Consolidate on a single identity provider',
+      '802': 'DEC-9 Standardise on Kong',
+      '803': 'Pricing review',
+    })
+    const { snapshot } = await createHandlers(deps).boot(null, ctx())
+    const byId = Object.fromEntries(snapshot.state.decisions.map((d) => [d.id, d]))
+    expect(byId['dec:801']).toMatchObject({ key: 'DEC-07', valuePerDay: 20000, epicIds: ['e-auth'] })
+    expect(byId['dec:801'].valueBasis).toMatch(/^Demo value — /)
+    expect(byId['dec:802'].valuePerDay).toBe(15500) // DEC-9 is the demo's DEC-09
+    expect(byId['dec:803']).toMatchObject({ valuePerDay: 0, epicIds: [] })
+  })
+
+  it('lets a CFO set a live decision’s value per day, which outlives the cached pull', async () => {
+    const { deps, kv, ctx } = await liveDecisions({ '801': 'DEC-07 — Consolidate on a single identity provider' })
+    const h = createHandlers(deps)
+    await h.boot(null, ctx()) // warm this user's cache
+
+    expect(await code(h['decisions.setValue']({ id: 'dec:801', valuePerDay: 30000 }, ctx()))).toBe('FORBIDDEN')
+    await asRole(kv, ALICE, 'cfo')
+    expect(await code(h['decisions.setValue']({ id: 'dec:801', valuePerDay: -5 }, ctx()))).toBe('BAD_REQUEST')
+    expect(await code(h['decisions.setValue']({ id: 'dec:801', valuePerDay: '30000' }, ctx()))).toBe('BAD_REQUEST')
+
+    const res = await h['decisions.setValue']({ id: 'dec:801', valuePerDay: 30000, valueBasis: 'Checkout revenue at risk' }, ctx())
+    expect(res.patch.decisions!.find((d) => d.id === 'dec:801')).toMatchObject({ valuePerDay: 30000, valueBasis: 'Checkout revenue at risk' })
+    const meta = (await kv.get<Record<string, { valuePerDay: number; changeLog: unknown[] }>>(K.decisionMeta))!
+    expect(meta['dec:801']).toMatchObject({ valuePerDay: 30000, changeLog: [{ field: 'Value per day', before: '$20,000', after: '$30,000' }] })
+
+    const { snapshot } = await h.boot(null, ctx())
+    expect(snapshot.state.decisions[0]).toMatchObject({ valuePerDay: 30000, valueBasis: 'Checkout revenue at risk' })
   })
 
   it('serves the cached pull until it expires', async () => {

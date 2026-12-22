@@ -64,12 +64,12 @@ export function StoryOverlay({ activeStep, onSelect }: Props) {
               className={`flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-[11px] font-medium whitespace-nowrap shadow-[0_4px_14px_rgba(15,23,42,0.12)] transition ${
                 current
                   ? 'scale-105 border-emerald-500 bg-emerald-600 text-white ring-4 ring-emerald-200'
-                  : 'border-emerald-200 bg-white text-slate-700 hover:border-emerald-400'
+                  : 'border-emerald-200 bg-surface text-slate-700 hover:border-emerald-400'
               }`}
             >
               <span
                 className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10.5px] font-semibold ${
-                  current ? 'bg-white text-emerald-700' : 'bg-emerald-500 text-white'
+                  current ? 'bg-surface text-emerald-700' : 'bg-emerald-500 text-white'
                 }`}
               >
                 {i + 1}

@@ -416,7 +416,7 @@ export function interventionSpecsNow(targetId: string, days: number): Interventi
   if (decision) {
     specs.push({
       id: 'escalate',
-      title: 'Escalate decision to owner',
+      title: `Escalate ${decision.key} to ${personName(decision.ownerId)}`,
       description: `Escalate ${decision.key} “${decision.title}” to ${personName(decision.ownerId)} and ask for an owner update within 2 days.`,
       daysRecovered: Math.round((days * 2) / 3),
       cost: zeroCost('decision owner time'),
@@ -764,6 +764,18 @@ export function updateFinancialInput(id: string, field: EditableProfileField, va
   return respond(() => mutations.updateFinancialInput(id, field, value), 200)
 }
 
+/** Sets what one day of delay on a decision is worth. CFO only; recorded in the decision's change log. */
+export function updateDecisionValue(id: string, valuePerDay: number, valueBasis?: string): Promise<void> {
+  if (remote) {
+    const r = remote
+    return optimistic(
+      () => mutations.updateDecisionValue(id, valuePerDay, valueBasis),
+      () => r.call('decisions.setValue', { id, valuePerDay, valueBasis }).then(() => undefined),
+    )
+  }
+  return respond(() => mutations.updateDecisionValue(id, valuePerDay, valueBasis), 200)
+}
+
 /** Exposure of every profile at a uniform slip, for the ImpactChain summary cards. */
 export function exposureSummaryNow(days: number) {
   const calcs = profilesNow().flatMap((p) => profileCalculations(p, days, graphSnapshot().labels[p.entityId]))
@@ -988,6 +1000,166 @@ export function getHome() {
   }))
 }
 
+// ── Executive brief ────────────────────────────────────────────────────────
+
+/** Slip horizon the brief costs against — the same 30 days the value-at-risk KPI uses. */
+export const BRIEF_SLIP_DAYS = 30
+
+export type BriefRisk = {
+  targetId: string
+  kind: 'decision' | 'critical-path'
+  label: string
+  ref?: string
+  ownerId?: string
+  ownerName: string
+  /** Plain-language sentence explaining why this is the top risk. */
+  reason: string
+  /** For blocked work: the stalled decision it is really waiting on. */
+  waitingOn?: { id: string; key: string; title: string; ownerName: string; daysSinceUpdate: number }
+  value: number
+  calculations: Calculation[]
+  href: string
+}
+
+export type BriefGoal = {
+  id: string
+  title: string
+  health: Health
+  progressPct: number
+  ownerName: string
+  quarter: string
+  /** One line an executive can read aloud. */
+  status: string
+  exposure: { total: number; calcs: Calculation[]; days: number }
+}
+
+export type BriefView = {
+  /** One sentence, plain text. Rovo quotes it verbatim. */
+  headline: string
+  valueAtRisk: { total: number; calculations: Calculation[]; note?: string }
+  stalled: { count: number; total: number; threshold: number }
+  goals: BriefGoal[]
+  goalsOnTrack: number
+  topRisk: BriefRisk | null
+  recommendation: (EvaluatedIntervention & { targetId: string; targetLabel: string; slipDays: number }) | null
+  /** Stalled decisions whose escalation goes to `forPersonId`. */
+  awaitingYou: { id: string; key: string; title: string; ownerName: string; deferred: number }[]
+}
+
+const GOAL_STATUS: Record<Health, string> = {
+  healthy: 'On track',
+  watch: 'Slipping — keep an eye on it',
+  attention: 'At risk — needs a decision',
+  info: 'Monitoring',
+}
+
+/**
+ * The one-screen answer for executives: how much value is at risk, the biggest
+ * single cause, and the one action worth approving. Every figure comes from the
+ * same selectors as Home and the simulator, so the brief can't disagree with them.
+ */
+export function briefNow(forPersonId?: string): BriefView {
+  const kpis = kpisNow()
+  const risk = kpis.find((k) => k.id === 'value-at-risk')!
+  const deferred = deferredSummaryNow()
+  const decisions = decisionsNow()
+
+  // Candidate causes: each stalled decision, and the critical-path slip that the
+  // value-at-risk KPI already counts. The biggest single one leads the brief.
+  const candidates: BriefRisk[] = decisions
+    .filter((d) => d.deferred)
+    .map((d) => ({
+      targetId: d.id,
+      kind: 'decision' as const,
+      label: d.title,
+      ref: d.key,
+      ownerId: d.ownerId,
+      ownerName: personName(d.ownerId),
+      reason: `It was approved, but ${personName(d.ownerId)} hasn't updated it in ${d.daysSinceUpdate} days, which defers ${usdShort(d.deferred!.result)} of value.`,
+      value: d.deferred!.result,
+      calculations: [d.deferred!],
+      href: `/dashboards/decisions/${d.id}`,
+    }))
+  const critical = risk.calculations?.find((c) => c.id === 'kpi-critical-slip')
+  const authEpic = EPICS.find((e) => e.id === 'e-auth')
+  if (critical && authEpic) {
+    const blocker = upstreamDecision(authEpic.id)
+    const blockerView = blocker && decisions.find((d) => d.id === blocker.id)
+    candidates.push({
+      targetId: authEpic.id,
+      kind: 'critical-path',
+      label: authEpic.title,
+      ref: authEpic.key,
+      ownerId: getTeam(authEpic.teamId).leadId,
+      ownerName: personName(getTeam(authEpic.teamId).leadId),
+      reason: `It is blocked on the critical path, and a ${BRIEF_SLIP_DAYS}-day slip would cost ${usdShort(critical.result)}.${
+        blockerView
+          ? ` It is waiting on ${blockerView.key} “${blockerView.title}”, which has had no update in ${blockerView.daysSinceUpdate} days.`
+          : ''
+      }`,
+      waitingOn: blockerView
+        ? {
+            id: blockerView.id,
+            key: blockerView.key,
+            title: blockerView.title,
+            ownerName: personName(blockerView.ownerId),
+            daysSinceUpdate: blockerView.daysSinceUpdate,
+          }
+        : undefined,
+      value: critical.result,
+      calculations: [critical],
+      href: `/simulator?target=${authEpic.id}&days=30`,
+    })
+  }
+  const topRisk = candidates.sort((a, b) => b.value - a.value)[0] ?? null
+
+  let recommendation: BriefView['recommendation'] = null
+  if (topRisk) {
+    const options = interventionsNow(topRisk.targetId, BRIEF_SLIP_DAYS)
+    const best = options.find((o) => o.recommended)
+    if (best) recommendation = { ...best, targetId: topRisk.targetId, targetLabel: topRisk.label, slipDays: BRIEF_SLIP_DAYS }
+  }
+
+  const goals: BriefGoal[] = goalsNow().map((g) => ({
+    id: g.id,
+    title: g.title,
+    health: g.health,
+    progressPct: g.progressPct,
+    ownerName: g.owner?.name ?? 'Unassigned',
+    quarter: g.quarter,
+    status: GOAL_STATUS[g.health],
+    exposure: g.exposure,
+  }))
+  const goalsOnTrack = goals.filter((g) => g.health === 'healthy').length
+
+  const awaitingYou = forPersonId
+    ? decisions
+        .filter((d) => d.deferred && d.escalation?.to === forPersonId)
+        .map((d) => ({ id: d.id, key: d.key, title: d.title, ownerName: personName(d.ownerId), deferred: d.deferred!.result }))
+    : []
+
+  const headline = topRisk
+    ? `${usdShort(risk.value)} of planned value is at risk. The biggest single cause is ${topRisk.label}${
+        topRisk.ref ? ` (${topRisk.ref})` : ''
+      }. ${topRisk.reason}`
+    : `${usdShort(risk.value)} of planned value is at risk, and no single cause stands out.`
+
+  return {
+    headline,
+    valueAtRisk: { total: risk.value, calculations: risk.calculations ?? [], note: risk.formulaNote },
+    stalled: { count: deferred.count, total: deferred.total, threshold: deferred.threshold },
+    goals,
+    goalsOnTrack,
+    topRisk,
+    recommendation,
+    awaitingYou,
+  }
+}
+
+export function getBrief(forPersonId?: string) {
+  return respond(() => briefNow(forPersonId))
+}
+
 export function getSystemTree() {
   return SYSTEM_TREE
 }
@@ -1018,7 +1190,7 @@ export function getReport(id: string) {
   })
 }
 
-export type CreateReportInput = { title: string; targetId: string; delayDays: number }
+export type CreateReportInput = { title: string; targetId: string; delayDays: number; kind?: 'simulation' | 'brief' }
 
 export function createReport(input: CreateReportInput): Promise<Report> {
   if (remote) return remote.call<{ report: Report }>('reports.create', input).then((r) => r.report)
@@ -1214,6 +1386,42 @@ export const mutations = {
     }))
   },
 
+  updateDecisionValue(id: string, valuePerDay: number, valueBasis?: string) {
+    const value = Number(valuePerDay)
+    if (!Number.isFinite(value) || value < 0) throw new ValidationError(`“${valuePerDay}” is not a valid value per day.`)
+    const rounded = Math.round(value)
+    const basis = valueBasis?.trim()
+    update((s) => {
+      const decision = s.decisions.find((d) => d.id === id)
+      if (!decision) throw new NotFoundError(`Decision “${id}”`)
+      const before = usd(decision.valuePerDay)
+      const after = usd(rounded)
+      if (before === after && (!basis || basis === decision.valueBasis)) return s
+      return {
+        ...s,
+        decisions: s.decisions.map((d) =>
+          d.id !== id
+            ? d
+            : {
+                ...d,
+                valuePerDay: rounded,
+                valueBasis: basis || (before === after ? d.valueBasis : `Entered by ${actor.name} on ${TODAY}`),
+                changeLog: before === after ? d.changeLog : [...d.changeLog, { date: TODAY, field: 'Value per day', before, after, by: actor.id }],
+              },
+        ),
+        activity: [
+          activityItem({
+            id: `act-dv-${Date.now().toString(36)}`,
+            kind: 'input-updated',
+            text: `${actor.name} set the value per day of ${decision.key} to ${after}.`,
+            href: `/dashboards/decisions/${id}`,
+          }),
+          ...s.activity,
+        ],
+      }
+    })
+  },
+
   updateFinancialInput(id: string, field: EditableProfileField, value: number | string) {
     if (!(field in PROFILE_FIELD_LABEL)) throw new ValidationError(`“${field}” is not an editable financial input.`)
     if (field === 'benefitStartDate' ? !/^\d{4}-\d{2}-\d{2}$/.test(String(value)) : !Number.isFinite(Number(value))) {
@@ -1269,7 +1477,8 @@ export const mutations = {
       authorId: actor.id,
       createdAt: TODAY,
       published: false,
-      summary: 'Generated from the Impact Simulator.',
+      summary: input.kind === 'brief' ? briefNow().headline : 'Generated from the Impact Simulator.',
+      ...(input.kind === 'brief' ? { kind: 'brief' as const } : {}),
     }
     update((s) => ({ ...s, reports: [report, ...s.reports] }))
     return report

@@ -116,7 +116,7 @@ export function ConnectionLayer({ activeId, highlighted }: Props) {
               opacity: active ? 1 : 0.2,
             }}
           >
-            <span className="rounded-full border border-slate-200/90 bg-white px-2 py-0.5 text-[10px] font-medium whitespace-nowrap text-slate-600 shadow-[0_1px_3px_rgba(15,23,42,0.08)]">
+            <span className="rounded-full border border-slate-200/90 bg-surface px-2 py-0.5 text-[10px] font-medium whitespace-nowrap text-slate-600 shadow-[0_1px_3px_rgba(15,23,42,0.08)]">
               {edge.label}
             </span>
           </div>
