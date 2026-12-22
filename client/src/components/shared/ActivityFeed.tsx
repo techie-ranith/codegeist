@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { AlertOctagon, CheckCircle2, FileUp, PencilLine, Sparkles } from 'lucide-react'
+import { AlertOctagon, CheckCircle2, FileUp, Link2, PencilLine } from 'lucide-react'
 import type { ActivityItem } from '../../data/types'
 import { NOW_ISO, acceptRelationship, personName, rejectRelationship, relationshipsNow } from '../../services'
 import { useStoreVersion } from '../../services/store'
@@ -11,7 +11,7 @@ import { useWrite } from '../../hooks/useWrite'
 const ICON = {
   'decision-approved': { icon: CheckCircle2, cls: 'text-emerald-500 bg-emerald-50' },
   'ticket-blocked': { icon: AlertOctagon, cls: 'text-rose-500 bg-rose-50' },
-  'ai-link': { icon: Sparkles, cls: 'text-emerald-600 bg-emerald-50' },
+  'ai-link': { icon: Link2, cls: 'text-emerald-600 bg-emerald-50' },
   'input-updated': { icon: PencilLine, cls: 'text-blue-500 bg-blue-50' },
   'report-published': { icon: FileUp, cls: 'text-violet-500 bg-violet-50' },
 }

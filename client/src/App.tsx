@@ -15,12 +15,10 @@ const LandingPage =
     : lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })))
 const IssueImpactPanel = lazy(() => import('./forge/IssueImpactPanel').then((m) => ({ default: m.IssueImpactPanel })))
 const AppShell = lazy(() => import('./components/shell/AppShell').then((m) => ({ default: m.AppShell })))
-const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
-const BriefPage = lazy(() => import('./pages/BriefPage').then((m) => ({ default: m.BriefPage })))
-const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })))
+const OverviewPage = lazy(() => import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage })))
+const AnalysisLayout = lazy(() => import('./pages/AnalysisLayout').then((m) => ({ default: m.AnalysisLayout })))
 const BoardsPage = lazy(() => import('./pages/BoardsPage').then((m) => ({ default: m.BoardsPage })))
 const SimulatorPage = lazy(() => import('./pages/SimulatorPage').then((m) => ({ default: m.SimulatorPage })))
-const AskPage = lazy(() => import('./pages/AskPage').then((m) => ({ default: m.AskPage })))
 const ExplorePage = lazy(() => import('./pages/ExplorePage').then((m) => ({ default: m.ExplorePage })))
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })))
 const ReportViewPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportViewPage })))
@@ -42,7 +40,7 @@ function PageFallback() {
   )
 }
 
-/** Opens on the viewer's landing page: the brief for executives, Home for everyone else. */
+/** Opens on the viewer's landing page (the overview). */
 function PersonaLanding() {
   const { personaConfig } = useAppState()
   return <Navigate to={personaConfig.landing} replace />
@@ -98,22 +96,26 @@ function Mounted() {
               }
             >
               <Route element={<PageSuspense />}>
-                <Route path="/brief" element={<BriefPage />} />
-                <Route path="/home" element={<HomePage />} />
+                <Route path="/home" element={<OverviewPage />} />
                 <Route path="/boards" element={<BoardsPage />} />
-                <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/dashboards" element={<Navigate to="/dashboard" replace />} />
-                <Route path="/dashboards/mission-control" element={<MissionControlPage />} />
-                <Route path="/dashboards/decisions" element={<DecisionsPage />} />
-                <Route path="/dashboards/decisions/:id" element={<DecisionDetailPage />} />
-                <Route path="/dashboards/impact-chain" element={<ImpactChainPage />} />
-                <Route path="/simulator" element={<SimulatorPage />} />
-                <Route path="/ask" element={<AskPage />} />
+                {/* Analysis: one page, one tab per route */}
+                <Route element={<AnalysisLayout />}>
+                  <Route path="/dashboards/decisions" element={<DecisionsPage />} />
+                  <Route path="/dashboards/decisions/:id" element={<DecisionDetailPage />} />
+                  <Route path="/dashboards/mission-control" element={<MissionControlPage />} />
+                  <Route path="/simulator" element={<SimulatorPage />} />
+                  <Route path="/dashboards/impact-chain" element={<ImpactChainPage />} />
+                </Route>
                 <Route path="/explore" element={<ExplorePage />} />
                 <Route path="/reports" element={<ReportsPage />} />
                 <Route path="/reports/:id" element={<ReportViewPage />} />
                 <Route path="/admin" element={<AdminPage />} />
+                {/* Retired pages: the brief and map are part of the overview; Ask is the agent bubble. */}
                 <Route path="/overview" element={<Navigate to="/home" replace />} />
+                <Route path="/brief" element={<Navigate to="/home" replace />} />
+                <Route path="/dashboard" element={<Navigate to="/home#map" replace />} />
+                <Route path="/dashboards" element={<Navigate to="/dashboards/decisions" replace />} />
+                <Route path="/ask" element={<Navigate to="/home" replace />} />
               </Route>
             </Route>
             <Route path="*" element={IS_FORGE ? <PersonaLanding /> : <Navigate to={HOME_ROUTE} replace />} />

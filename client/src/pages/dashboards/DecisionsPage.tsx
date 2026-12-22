@@ -1,26 +1,19 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { BookOpen, Sparkles } from 'lucide-react'
-import { PageFrame, PageHeader, RightPanel } from '../../components/shell/PageFrame'
+import { PageFrame, PageHeader } from '../../components/shell/PageFrame'
 import {
-  Avatar,
   Card,
   EmptyState,
   ErrorState,
-  FormulaPopover,
-  IllustrativeNote,
   Money,
   Pill,
-  ProgressBar,
   Segmented,
   SkeletonCard,
-  type Tone,
-} from '../../components/ui'
+  type Tone } from '../../components/ui'
 import { useAsync } from '../../hooks/useAsync'
 import { getDecisions, deferredSummaryNow, type DecisionView } from '../../services'
 import type { DecisionStatus } from '../../data/types'
 import { shortDate, usd } from '../../lib/format'
-import { ExternalLink } from '../../components/shared/ExternalLink'
 
 export const DECISION_STATUS: Record<DecisionStatus, { label: string; tone: Tone }> = {
   on_track: { label: 'On track', tone: 'healthy' },
@@ -30,6 +23,14 @@ export const DECISION_STATUS: Record<DecisionStatus, { label: string; tone: Tone
 }
 
 type Tab = 'all' | DecisionStatus
+
+/**
+ * A decision that is off track but worth $0 a day can never show as holding
+ * anything back. Live decisions start that way until someone enters a value, so
+ * this is flagged rather than left as a quiet "—". On-track decisions at $0 are
+ * fine: nothing is being deferred.
+ */
+export const needsValue = (d: { status: DecisionStatus; valuePerDay: number }) => d.status !== 'on_track' && d.valuePerDay === 0
 
 export function DecisionsPage() {
   const [params, setParams] = useSearchParams()
@@ -46,24 +47,35 @@ export function DecisionsPage() {
     return c
   }, [data])
 
+  const unvalued = (data ?? []).filter(needsValue)
+
   const rows = (data ?? []).filter((d) => tab === 'all' || d.status === tab).sort((a, b) => (b.deferred?.result ?? 0) - (a.deferred?.result ?? 0))
 
   return (
-    <PageFrame subnav panel={<RightPanel selectedNodeId="decisions" />}>
+    <PageFrame>
       <div className="mx-auto max-w-[1200px] p-6">
         <PageHeader
-          label="DecisionOS"
-          title="Approved decisions → owners → Jira → milestones"
-          description="Decisions are extracted from Confluence and traced to the work that implements them. Stalled, changed or unimplemented decisions are flagged."
-          actions={
-            <div className="text-right">
-              <p className="text-[11px] text-slate-500">
-                {summary.count} stalled {summary.threshold}+ days · value deferred
-              </p>
-              <Money value={summary.total} calculations={summary.calcs} size="lg" note={`${summary.calcs.length} decisions, summed = ${usd(summary.total)}`} />
-            </div>
+          title="Decisions"
+          description={
+            summary.count ? (
+              <>
+                {summary.count} approved decision{summary.count === 1 ? ' has' : 's have'} had no update for {summary.threshold}+ days, holding back{' '}
+                <Money value={summary.total} calculations={summary.calcs} size="sm" note={`${summary.calcs.length} decisions, summed = ${usd(summary.total)}`} />.
+              </>
+            ) : (
+              'Every approved decision has had a recent update.'
+            )
           }
         />
+
+        {unvalued.length > 0 && (
+          <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
+            <strong className="font-semibold">
+              {unvalued.length} decision{unvalued.length === 1 ? ' has' : 's have'} no value per day
+            </strong>{' '}
+            yet, so {unvalued.length === 1 ? 'its delay shows' : 'their delays show'} as costing nothing. Open one and enter what a day of delay is worth.
+          </p>
+        )}
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <Segmented<Tab>
@@ -76,14 +88,13 @@ export function DecisionsPage() {
               setParams(next, { replace: true })
             }}
             options={[
-              { value: 'all', label: 'All', count: counts.all },
-              { value: 'on_track', label: 'On track', count: counts.on_track },
-              { value: 'stalled', label: 'Stalled', count: counts.stalled },
-              { value: 'changed', label: 'Changed', count: counts.changed },
-              { value: 'unimplemented', label: 'Unimplemented', count: counts.unimplemented },
-            ]}
+              { value: 'all' as Tab, label: 'All', count: counts.all },
+              { value: 'stalled' as Tab, label: 'Stalled', count: counts.stalled },
+              { value: 'on_track' as Tab, label: 'On track', count: counts.on_track },
+              { value: 'changed' as Tab, label: 'Changed', count: counts.changed },
+              { value: 'unimplemented' as Tab, label: 'No work yet', count: counts.unimplemented },
+            ].filter((o) => o.value === 'all' || o.value === tab || o.count > 0)}
           />
-          <IllustrativeNote />
         </div>
 
         {loading && !data ? (
@@ -94,17 +105,13 @@ export function DecisionsPage() {
           <EmptyState title="No decisions in this state" body="Nothing matches this filter right now." />
         ) : (
           <Card padded={false} className="overflow-x-auto">
-            <table className="w-full min-w-[960px] text-left text-[12.5px]">
+            <table className="w-full min-w-[720px] text-left text-[13px]">
               <thead>
-                <tr className="border-b border-slate-100 text-[11px] text-slate-500">
+                <tr className="border-b border-slate-100 text-[11.5px] text-slate-500">
                   <th className="px-4 py-2.5 font-medium">Decision</th>
-                  <th className="px-3 py-2.5 font-medium">Source</th>
                   <th className="px-3 py-2.5 font-medium">Owner</th>
-                  <th className="px-3 py-2.5 font-medium">Approved</th>
-                  <th className="px-3 py-2.5 text-center font-medium">Jira</th>
-                  <th className="px-3 py-2.5 font-medium">Implementation</th>
                   <th className="px-3 py-2.5 font-medium">Status</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Value deferred</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Held back</th>
                 </tr>
               </thead>
               <tbody>
@@ -122,75 +129,30 @@ export function DecisionsPage() {
 
 function DecisionRow({ d }: { d: DecisionView }) {
   const s = DECISION_STATUS[d.status]
-  const rowTint = d.status === 'stalled' ? 'bg-amber-50/40' : d.status === 'unimplemented' ? 'bg-rose-50/40' : ''
   return (
-    <tr className={`border-b border-slate-100 last:border-0 hover:bg-slate-50/80 ${rowTint}`}>
+    <tr className="border-b border-slate-100 last:border-0 hover:bg-slate-50/80">
       <td className="px-4 py-3">
         <Link to={`/dashboards/decisions/${d.id}`} className="group block">
-          <span className="font-mono text-[10.5px] text-slate-400">{d.key}</span>
-          <span className="ml-2 font-medium text-slate-800 group-hover:text-emerald-700">{d.title}</span>
+          <span className="font-medium text-slate-800 group-hover:text-emerald-700">{d.title}</span>
+          <span className="mt-0.5 block text-[11.5px] text-slate-400">
+            {d.key} · approved {shortDate(d.approvedAt)}
+          </span>
         </Link>
       </td>
+      <td className="px-3 py-3 text-slate-700">{d.owner?.name}</td>
       <td className="px-3 py-3">
-        <ExternalLink
-          href={d.confluencePage.url}
-          className="inline-flex items-center gap-1 text-blue-500 hover:underline"
-          title={`Confluence page: ${d.confluencePage.title}`}
-        >
-          <BookOpen size={13} />
-          <span className="max-w-[110px] truncate text-[11px]">{d.confluencePage.space}</span>
-        </ExternalLink>
-      </td>
-      <td className="px-3 py-3">
-        <span className="inline-flex items-center gap-1.5">
-          <Avatar initials={d.owner?.initials} teamId={d.owner?.teamId} size={20} title={d.owner?.name} />
-          <span className="text-slate-700">{d.owner?.name}</span>
-        </span>
-      </td>
-      <td className="px-3 py-3 font-mono text-[11.5px] text-slate-600">{shortDate(d.approvedAt)}</td>
-      <td className="px-3 py-3 text-center font-mono text-[11.5px] text-slate-700">{d.linkedIssueKeys.length}</td>
-      <td className="px-3 py-3">
-        <div className="flex w-36 items-center gap-2">
-          <ProgressBar
-            value={d.progressPct}
-            tone={d.status === 'on_track' ? 'emerald' : d.status === 'unimplemented' ? 'rose' : 'amber'}
-            label={`${d.title} implementation progress`}
-          />
-          <span className="font-mono text-[11px] text-slate-500">{d.progressPct}%</span>
-        </div>
-      </td>
-      <td className="px-3 py-3">
-        <div className="flex flex-col items-start gap-1">
-          <Pill tone={s.tone}>{s.label}</Pill>
-          {d.stalledByRule && (
-            <span className="text-[10.5px] text-slate-500">no update {d.daysSinceUpdate}d</span>
-          )}
-        </div>
+        <Pill tone={s.tone}>{s.label}</Pill>
+        {d.stalledByRule && <span className="ml-2 text-[11.5px] text-slate-500">no update in {d.daysSinceUpdate} days</span>}
       </td>
       <td className="px-4 py-3 text-right">
-        {d.deferred ? (
+        {needsValue(d) ? (
+          <Link to={`/dashboards/decisions/${d.id}`}>
+            <Pill tone="watch">Set value</Pill>
+          </Link>
+        ) : d.deferred ? (
           <Money value={d.deferred.result} calculations={[d.deferred]} short size="sm" />
         ) : (
-          <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-slate-400">
-            $0
-            <FormulaPopover
-              calculations={[
-                {
-                  id: `zero-${d.id}`,
-                  label: `${d.key} deferred value`,
-                  category: 'deferred',
-                  expression: `On track (updated ${d.daysSinceUpdate} days ago, below the stall threshold) = $0`,
-                  result: 0,
-                  inputs: [{ label: 'Value at stake per day', value: usd(d.valuePerDay) }],
-                },
-              ]}
-            />
-          </span>
-        )}
-        {d.status === 'changed' && (
-          <span className="mt-1 flex items-center justify-end gap-1 text-[10px] text-violet-500">
-            <Sparkles size={9} /> diff available
-          </span>
+          <span className="text-slate-300">—</span>
         )}
       </td>
     </tr>

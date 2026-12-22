@@ -137,6 +137,8 @@ export function traverseDownstream(
 
 // ── Formulas ───────────────────────────────────────────────────────────────
 
+const dayWord = (n: number) => `${n} day${n === 1 ? '' : 's'}`
+
 /** Cost exposure: days × daily cost. */
 export function costExposure(days: number, dailyCost: number, label = 'Cost exposure'): Calculation {
   const result = Math.round(days * dailyCost)
@@ -144,7 +146,7 @@ export function costExposure(days: number, dailyCost: number, label = 'Cost expo
     id: `cost-${days}-${dailyCost}`,
     label,
     category: 'cost',
-    expression: `${days} days × ${usd(dailyCost)}/day = ${usd(result)}`,
+    expression: `${dayWord(days)} × ${usd(dailyCost)}/day = ${usd(result)}`,
     result,
     inputs: [
       { label: 'Delay', value: `${days} days` },
@@ -165,7 +167,7 @@ export function revenueTimingExposure(
     id: `rev-${days}-${annualRevenue}`,
     label: 'Revenue timing exposure',
     category: 'revenue',
-    expression: `${usd(annualRevenue)} ÷ 365 ≈ ${usd(perDay)}/day × ${days} days = ${usd(exact)}`,
+    expression: `${usd(annualRevenue)} ÷ 365 ≈ ${usd(perDay)}/day × ${dayWord(days)} = ${usd(exact)}`,
     result: Math.round(exact),
     inputs: [
       { label: 'Expected annual revenue', value: usd(annualRevenue) },
@@ -376,11 +378,11 @@ export function engineerCost(days: number, rampDays = 10): Calculation {
     id: `eng-${days}`,
     label: 'Intervention cost',
     category: 'intervention',
-    expression: `1 engineer × (${days} + ${rampDays} ramp-up) days × ${usd(ENGINEER_DAILY_COST)}/day = ${usd(result)}`,
+    expression: `1 person × (${days} + ${rampDays} settling-in) days × ${usd(ENGINEER_DAILY_COST)}/day = ${usd(result)}`,
     result,
     inputs: [
-      { label: 'Engineers', value: '1' },
-      { label: 'Days incl. ramp-up', value: `${total}` },
+      { label: 'People', value: '1' },
+      { label: 'Days incl. settling-in', value: `${total}` },
       { label: 'Loaded cost / day', value: usd(ENGINEER_DAILY_COST) },
     ],
   }

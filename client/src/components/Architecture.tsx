@@ -9,23 +9,23 @@ import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 
 const LAYERS = [
   {
-    title: 'Strategy Layer',
-    detail: 'Goals, bets, and executive decisions enter the mesh as first-class nodes.',
+    title: 'Goals and decisions',
+    detail: 'Read from Confluence and your goals.',
     icon: Layers,
   },
   {
-    title: 'Execution Graph',
-    detail: 'Projects, teams, and work items are linked with live dependency edges.',
+    title: 'The work',
+    detail: 'Read from Jira, with its “blocks” links.',
     icon: Workflow,
   },
   {
-    title: 'Intelligence Core',
-    detail: 'AI continuously scores risk, stall, and blast-radius across the graph.',
+    title: 'What is stuck',
+    detail: 'Finds blocked work and stalled decisions.',
     icon: Radar,
   },
   {
-    title: 'Outcome Bridge',
-    detail: 'Revenue, cost, and OKR impact are projected from every critical path.',
+    title: 'What it costs',
+    detail: 'Works out the cost of each late day from inputs you own.',
     icon: Link2,
   },
 ]
@@ -37,11 +37,11 @@ export function Architecture() {
     <section id="architecture" className="relative px-5 py-20 sm:px-8">
       <div className="mx-auto max-w-7xl">
         <div className="mb-12 max-w-2xl">
-          <p className="mb-3 text-xs font-medium tracking-[0.16em] text-emerald uppercase">
+          <p className="mb-3 text-xs font-medium text-emerald">
             Architecture
           </p>
           <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            How ImpactMesh connects the enterprise
+            How it works
           </h2>
         </div>
 

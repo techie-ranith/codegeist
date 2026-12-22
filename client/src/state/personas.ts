@@ -9,8 +9,8 @@ export type PersonaConfig = {
   personId: string
   /** What this persona sees first. */
   emphasis: string
-  /** Where the app opens for this persona: executives get the one-screen brief. */
-  landing: '/brief' | '/home'
+  /** Where the app opens for this persona. Everyone starts on the overview; `kpiOrder` and `homeOrder` set what leads. */
+  landing: '/home'
   kpiOrder: string[]
   homeOrder: HomeSection[]
   insightSort: 'value' | 'severity'
@@ -22,9 +22,9 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     id: 'ceo',
     label: 'CEO',
     title: 'Chief Executive',
-    personId: 'nina',
+    personId: 'grace',
     emphasis: 'Goals and outcomes first',
-    landing: '/brief',
+    landing: '/home',
     kpiOrder: ['value-at-risk', 'on-track', 'decisions-stalled', 'critical-blocked', 'over-capacity'],
     homeOrder: ['goals', 'attention', 'map', 'activity'],
     insightSort: 'severity',
@@ -33,9 +33,9 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     id: 'cfo',
     label: 'CFO',
     title: 'Chief Financial Officer',
-    personId: 'elena',
+    personId: 'nina',
     emphasis: '$ exposure first',
-    landing: '/brief',
+    landing: '/home',
     kpiOrder: ['value-at-risk', 'decisions-stalled', 'on-track', 'critical-blocked', 'over-capacity'],
     homeOrder: ['attention', 'goals', 'activity', 'map'],
     insightSort: 'value',
@@ -44,7 +44,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     id: 'cto',
     label: 'CTO',
     title: 'Chief Technology Officer',
-    personId: 'sam',
+    personId: 'dinesh',
     emphasis: 'Dependencies and critical path first',
     landing: '/home',
     kpiOrder: ['critical-blocked', 'over-capacity', 'value-at-risk', 'decisions-stalled', 'on-track'],
@@ -55,7 +55,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     id: 'pmo',
     label: 'PMO',
     title: 'Program Management Office',
-    personId: 'kate',
+    personId: 'ben',
     emphasis: 'Decisions and delivery status first',
     landing: '/home',
     kpiOrder: ['decisions-stalled', 'critical-blocked', 'on-track', 'value-at-risk', 'over-capacity'],
@@ -65,8 +65,8 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
   lead: {
     id: 'lead',
     label: 'Team Lead',
-    title: 'Platform team lead',
-    personId: 'priya',
+    title: 'Online Store team lead',
+    personId: 'dinesh',
     emphasis: 'Your team’s tickets and blockers first',
     landing: '/home',
     kpiOrder: ['critical-blocked', 'over-capacity', 'decisions-stalled', 'value-at-risk', 'on-track'],

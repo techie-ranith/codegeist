@@ -16,7 +16,7 @@
  * functions, which is why a Rovo answer and the on-screen figure always agree.
  */
 import { EPICS, GOALS, INITIATIVES, MILESTONES, PEOPLE, SLACK_DAYS, TEAMS, TODAY, setOrg, type Org } from '../data/org'
-import { DATA_SOURCES, KPI_TRENDS, SYSTEM_TREE } from '../data/workspace'
+import { DATA_SOURCES, DEMO_TARGETS, KPI_TRENDS, SYSTEM_TREE } from '../data/workspace'
 import type {
   ActivityItem,
   Decision,
@@ -402,7 +402,7 @@ function contextFor(targetId: string): { epic?: Epic; initiative?: Initiative; t
   }
   if (!epic && initiative) epic = EPICS.find((e) => e.id === initiative!.epicIds[0])
   const ref = issue?.key ?? describeNode(id)?.ref ?? epic?.key ?? id
-  const project = (issue?.key ?? epic?.key ?? 'PLAT-0').split('-')[0]
+  const project = (issue?.key ?? epic?.key ?? 'SALE-0').split('-')[0]
   return { epic, initiative, teamId: issue?.teamId ?? epic?.teamId ?? initiative?.teamId ?? 'platform', ref, project }
 }
 
@@ -417,7 +417,9 @@ export function interventionSpecsNow(targetId: string, days: number): Interventi
     specs.push({
       id: 'escalate',
       title: `Escalate ${decision.key} to ${personName(decision.ownerId)}`,
-      description: `Escalate ${decision.key} “${decision.title}” to ${personName(decision.ownerId)} and ask for an owner update within 2 days.`,
+      description:
+        decision.escalation?.recommendation ??
+        `Escalate ${decision.key} “${decision.title}” to ${personName(decision.ownerId)} and ask for an owner update within 2 days.`,
       daysRecovered: Math.round((days * 2) / 3),
       cost: zeroCost('decision owner time'),
       risk: 'low',
@@ -458,16 +460,16 @@ export function interventionSpecsNow(targetId: string, days: number): Interventi
   const donorTeam = getTeam(donor)
   specs.push({
     id: 'add-engineer',
-    title: `Add 1 engineer from ${donorTeam.name}`,
-    description: `Temporarily move one ${donorTeam.name} engineer onto ${label} for the length of the slip.`,
+    title: `Borrow 1 person from ${donorTeam.name}`,
+    description: `Move one person from ${donorTeam.name} onto ${label} until it is back on track.`,
     daysRecovered: Math.round(days * 0.4),
     cost: engineerCost(days),
     risk: 'medium',
-    riskNote: `${donorTeam.name} roadmap loses one engineer for ${days + 10} days.`,
+    riskNote: `${donorTeam.name} loses one person for ${days + 10} days.`,
     jira: {
       project,
       issueType: 'Task',
-      summary: `Temporary assignment: 1 ${donorTeam.name} engineer to ${label}`,
+      summary: `Temporary help: 1 person from ${donorTeam.name} on ${label}`,
       assigneeId: donorTeam.leadId,
       links: [{ type: 'relates to', key: ref }],
       labels: ['impactmesh', 'capacity'],
@@ -478,19 +480,19 @@ export function interventionSpecsNow(targetId: string, days: number): Interventi
   const descope = siblings.find((e) => e.health !== 'attention') ?? siblings[0]
   specs.push({
     id: 'descope',
-    title: descope ? `Descope ${descope.title}` : 'Ship a reduced-scope MVP',
+    title: descope ? `Postpone ${descope.title}` : 'Do a smaller first version',
     description: descope
-      ? `Move ${descope.title} (${descope.key}) out of the current milestone to free capacity for ${label}.`
-      : `Cut non-critical scope from ${label} and ship the minimum needed for the milestone.`,
+      ? `Move ${descope.title} (${descope.key}) to later to free people for ${label}.`
+      : `Cut the nice-to-haves from ${label} and do only what the deadline needs.`,
     daysRecovered: Math.round(days * 0.5),
     cost: zeroCost('scope deferred, no spend'),
     risk: 'high',
-    riskNote: descope ? `Defers ${descope.title} benefits and needs a scope decision.` : 'Reduced scope may need a follow-up release.',
+    riskNote: descope ? `Delays the benefits of ${descope.title} and needs a decision.` : 'The rest has to be done later.',
     jira: {
       project,
       issueType: 'Task',
-      summary: descope ? `Descope ${descope.key} ${descope.title} from milestone` : `Define MVP scope for ${label}`,
-      assigneeId: initiative?.ownerId ?? 'kate',
+      summary: descope ? `Postpone ${descope.key} ${descope.title}` : `Agree a smaller first version of ${label}`,
+      assigneeId: initiative?.ownerId ?? epic?.ownerId ?? getTeam(teamId).leadId,
       links: [{ type: 'relates to', key: descope?.key ?? ref }],
       labels: ['impactmesh', 'scope'],
     },
@@ -845,12 +847,14 @@ export type KpiView = Kpi & { calculations?: Calculation[]; formulaNote?: string
 export function kpisNow(): KpiView[] {
   const s = getState()
   const deferred = deferredSummaryNow()
-  const auth = simulateNow('e-auth', 30)
+  const slipTarget = DEMO_TARGETS.criticalSlip
+  const slipName = describeNode(slipTarget)?.label ?? slipTarget
+  const auth = simulateNow(slipTarget, BRIEF_SLIP_DAYS)
   const criticalSlip: Calculation = {
     id: 'kpi-critical-slip',
-    label: 'Critical-path slip exposure (Auth Session Rewrite, 30 days)',
+    label: `Critical-path slip exposure (${slipName}, ${BRIEF_SLIP_DAYS} days)`,
     category: 'cost',
-    expression: `Simulated 30-day slip of Auth Session Rewrite = ${usd(auth.totals.total)}`,
+    expression: `Simulated ${BRIEF_SLIP_DAYS}-day slip of ${slipName} = ${usd(auth.totals.total)}`,
     result: auth.totals.total,
     inputs: auth.calculations.filter((c) => c.category !== 'gross-profit').map((c) => ({ label: c.label, value: usd(c.result) })),
   }
@@ -872,7 +876,7 @@ export function kpisNow(): KpiView[] {
       label: 'Total value at risk',
       value: deferred.total + auth.totals.total,
       format: 'usd',
-      delta: 4.2,
+      delta: 23,
       upIsGood: false,
       trend: KPI_TRENDS.valueAtRisk,
       focus: ['ceo', 'cfo'],
@@ -885,7 +889,7 @@ export function kpisNow(): KpiView[] {
       label: `Decisions stalled ${s.rules.stallThresholdDays}+ days`,
       value: deferred.count,
       format: 'count',
-      delta: 2,
+      delta: 0,
       upIsGood: false,
       trend: KPI_TRENDS.decisionsStalled,
       focus: ['ceo', 'pmo'],
@@ -896,7 +900,7 @@ export function kpisNow(): KpiView[] {
       label: 'Critical-path items blocked',
       value: criticalBlocked,
       format: 'count',
-      delta: 1,
+      delta: 0,
       upIsGood: false,
       trend: KPI_TRENDS.criticalBlocked,
       focus: ['cto', 'lead', 'pmo'],
@@ -922,60 +926,69 @@ export function kpisNow(): KpiView[] {
       upIsGood: false,
       trend: KPI_TRENDS.overCapacity,
       focus: ['cto', 'lead'],
-      href: '/boards?team=platform',
+      href: '/boards?team=all',
     },
   ]
 }
 
 export function insightsNow(): Insight[] {
   const deferred = deferredSummaryNow()
-  const auth30 = simulateNow('e-auth', 30)
-  const bill30 = simulateNow('e-bill', 30)
-  const auth = EPICS.find((e) => e.id === 'e-auth')!
-  const platform = getTeam('platform')
+  const slipTarget = DEMO_TARGETS.criticalSlip
+  const slip = describeNode(slipTarget)
+  const slip30 = simulateNow(slipTarget, BRIEF_SLIP_DAYS)
+  const tight = describeNode(DEMO_TARGETS.tightSpot)
+  const tight7 = simulateNow(DEMO_TARGETS.tightSpot, 7)
+  const topStalled = decisionsNow()
+    .filter((d) => d.deferred)
+    .sort((a, b) => b.deferred!.result - a.deferred!.result)[0]
+  const busiest = [...TEAMS].sort((a, b) => b.capacityPct - a.capacityPct)[0]
   return [
     {
       id: 'a1',
       severity: 'attention',
-      title: 'Critical project path is fragile',
-      body: `Platform migration shares a blocked auth epic with ${auth.openTickets} open tickets — delay cascades into Q4 goals.`,
-      href: '/dashboards/mission-control?focus=e-auth',
+      title: 'The critical path is blocked',
+      body: slip
+        ? `${slip.ref ?? slip.id} “${slip.label}” is blocked, and everything after it waits. A ${BRIEF_SLIP_DAYS}-day delay would cost ${usdShort(slip30.totals.total)}.`
+        : 'Nothing on the critical path is blocked right now.',
+      href: slip?.href ?? '/dashboards/mission-control',
       relatedNodeId: 'projects',
-      valueAtRisk: auth30.totals.total,
-      calculations: auth30.calculations,
-      action: { label: 'Simulate', href: '/simulator?target=e-auth&days=14' },
+      valueAtRisk: slip30.totals.total,
+      calculations: slip30.calculations,
+      action: { label: 'Simulate', href: `/simulator?target=${slipTarget}&days=${BRIEF_SLIP_DAYS}` },
     },
     {
       id: 'a2',
       severity: 'watch',
-      title: 'Executive decisions are stalling',
-      body: `${deferred.count} decisions have had no owner update for ${deferred.threshold}+ days, deferring an estimated ${usdShort(deferred.total)} in value.`,
+      title: 'Approved decisions are stalling',
+      body: `${deferred.count} decision${deferred.count === 1 ? ' has' : 's have'} had no owner update for ${deferred.threshold}+ days, deferring an estimated ${usdShort(deferred.total)} in value.`,
       href: '/dashboards/decisions?tab=stalled',
       relatedNodeId: 'decisions',
       valueAtRisk: deferred.total,
       calculations: deferred.calcs,
-      action: { label: 'Escalate', href: '/dashboards/decisions/d-idp' },
+      action: { label: 'Escalate', href: topStalled ? `/dashboards/decisions/${topStalled.id}` : '/dashboards/decisions' },
     },
     {
       id: 'a3',
       severity: 'watch',
-      title: 'Revenue timing can slip',
-      body: 'Two strategic goals depend on releases currently sitting on the critical path.',
-      href: '/dashboards/impact-chain',
+      title: 'No spare time before the start date',
+      body: tight
+        ? `${tight.ref ?? tight.id} “${tight.label}” has no slack. If it slips a week, the start date moves a week too.`
+        : 'Every task on the way to the start date is on time.',
+      href: tight?.href ?? '/dashboards/impact-chain',
       relatedNodeId: 'revenue',
-      valueAtRisk: bill30.totals.total,
-      calculations: bill30.calculations,
-      action: { label: 'Simulate', href: '/simulator?target=e-bill&days=30' },
+      valueAtRisk: tight7.totals.total,
+      calculations: tight7.calculations,
+      action: { label: 'Simulate', href: `/simulator?target=${DEMO_TARGETS.tightSpot}&days=7` },
     },
     {
       id: 'a4',
       severity: 'minor',
-      title: 'Team capacity is elevated',
-      body: `Platform team is at ${platform.capacityPct}% planned capacity for the current sprint.`,
-      href: '/boards?team=platform',
+      title: 'Team workload',
+      body: `${busiest.name} is the busiest team, at ${busiest.capacityPct}% of planned capacity.`,
+      href: `/boards?team=${busiest.id}`,
       relatedNodeId: 'teams',
       valueAtRisk: 0,
-      action: { label: 'Open', href: '/boards?team=platform' },
+      action: { label: 'Open', href: `/boards?team=${busiest.id}` },
     },
   ]
 }
@@ -1081,17 +1094,18 @@ export function briefNow(forPersonId?: string): BriefView {
       href: `/dashboards/decisions/${d.id}`,
     }))
   const critical = risk.calculations?.find((c) => c.id === 'kpi-critical-slip')
-  const authEpic = EPICS.find((e) => e.id === 'e-auth')
-  if (critical && authEpic) {
-    const blocker = upstreamDecision(authEpic.id)
+  const slipNode = describeNode(DEMO_TARGETS.criticalSlip)
+  if (critical && critical.result > 0 && slipNode) {
+    const blocker = upstreamDecision(slipNode.id)
     const blockerView = blocker && decisions.find((d) => d.id === blocker.id)
+    const slipOwner = slipNode.ownerId ?? (slipNode.teamId ? getTeam(slipNode.teamId).leadId : undefined)
     candidates.push({
-      targetId: authEpic.id,
+      targetId: slipNode.id,
       kind: 'critical-path',
-      label: authEpic.title,
-      ref: authEpic.key,
-      ownerId: getTeam(authEpic.teamId).leadId,
-      ownerName: personName(getTeam(authEpic.teamId).leadId),
+      label: slipNode.label,
+      ref: slipNode.ref,
+      ownerId: slipOwner ?? undefined,
+      ownerName: personName(slipOwner),
       reason: `It is blocked on the critical path, and a ${BRIEF_SLIP_DAYS}-day slip would cost ${usdShort(critical.result)}.${
         blockerView
           ? ` It is waiting on ${blockerView.key} “${blockerView.title}”, which has had no update in ${blockerView.daysSinceUpdate} days.`
@@ -1108,7 +1122,7 @@ export function briefNow(forPersonId?: string): BriefView {
         : undefined,
       value: critical.result,
       calculations: [critical],
-      href: `/simulator?target=${authEpic.id}&days=30`,
+      href: `/simulator?target=${slipNode.id}&days=${BRIEF_SLIP_DAYS}`,
     })
   }
   const topRisk = candidates.sort((a, b) => b.value - a.value)[0] ?? null
@@ -1348,7 +1362,7 @@ export function getEntityDetail(id: string) {
 
 // ── Personas ───────────────────────────────────────────────────────────────
 
-export const PERSONA_PERSON: Record<string, string> = { ceo: 'nina', cfo: 'elena', cto: 'sam', pmo: 'kate', lead: 'priya' }
+export const PERSONA_PERSON: Record<string, string> = { ceo: 'grace', cfo: 'nina', cto: 'dinesh', pmo: 'ben', lead: 'dinesh' }
 
 // ── Mutations ──────────────────────────────────────────────────────────────
 //

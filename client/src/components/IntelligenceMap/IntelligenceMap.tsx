@@ -8,16 +8,14 @@ export function IntelligenceMap() {
       <div className="mx-auto max-w-[1280px]">
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
-            <p className="mb-3 text-xs font-medium tracking-[0.16em] text-emerald uppercase">
+            <p className="mb-3 text-xs font-medium text-emerald">
               Organizational Intelligence Map
             </p>
             <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              A living network of{' '}
-              <span className="text-gradient-emerald">strategy, work & outcomes</span>
+              Goals, decisions and work <span className="text-gradient-emerald">on one map</span>
             </h2>
             <p className="mt-3 text-sm text-muted sm:text-base">
-              Explore the interactive graph — hover nodes to highlight dependencies,
-              click to inspect context and system structure.
+              Click a tile to see what it is connected to.
             </p>
           </div>
           <Link

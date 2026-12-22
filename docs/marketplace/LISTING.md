@@ -53,8 +53,8 @@ threshold surface with the value they are deferring and a link to the page.
 side with days recovered, cost, exposure avoided and risk. Approve one and
 ImpactMesh writes it back to Jira as an issue.
 
-**Ask in plain language.** The bundled Rovo agent answers questions like "what
-breaks if Auth Session Rewrite slips two weeks?" using the same engine. It is
+**Ask in plain language.** The bundled Rovo agent answers questions like "why
+might the sale start late?" using the same engine. It is
 constrained to quote the engine's figures rather than produce its own, so the
 number in chat is the number in the app.
 

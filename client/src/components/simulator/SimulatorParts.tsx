@@ -1,30 +1,21 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Bot,
   Check,
   FileText,
-  Flag,
   FolderKanban,
   GitCompareArrows,
-  Layers,
-  Milestone,
   Search,
-  Sparkles,
-  Star,
   Ticket,
   Trash2,
-  Users,
-  Workflow,
-} from 'lucide-react'
+  Workflow } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { EvaluatedIntervention, SimulationResult } from '../../lib/impact'
 import type { Explanation } from '../../services/explain'
-import { describeNode, getTeam, type EntityRef, type SimulationTarget } from '../../services'
+import { describeNode, type EntityRef, type SimulationTarget } from '../../services'
 import { usd, usdShort } from '../../lib/format'
-import { AiTag, Button, Card, CardHeader, ConfidenceBar, FormulaPopover, IllustrativeNote, Money, Pill, SectionLabel, Segmented } from '../ui'
+import { Button, Card, CardHeader, Money, Pill, SectionLabel } from '../ui'
 import type { SavedScenario } from '../../state/AppState'
-import type { TeamId } from '../../data/types'
 
 // ── Target picker ──────────────────────────────────────────────────────────
 
@@ -44,7 +35,7 @@ export function TargetPicker({
   value: string
   onChange: (id: string) => void
 }) {
-  const [kind, setKind] = useState<SimulationTarget['kind'] | 'all'>('all')
+  const kind = 'all' as SimulationTarget['kind'] | 'all'
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -67,24 +58,6 @@ export function TargetPicker({
 
   return (
     <div ref={wrap} className="relative" onBlur={(e) => !wrap.current?.contains(e.relatedTarget as Node) && setOpen(false)}>
-      <div className="mb-2">
-        <Segmented
-          size="xs"
-          label="Target type"
-          value={kind}
-          onChange={(k) => {
-            setKind(k)
-            setOpen(true)
-          }}
-          options={[
-            { value: 'all', label: 'All' },
-            { value: 'decision', label: 'Decision' },
-            { value: 'project', label: 'Project' },
-            { value: 'dependency', label: 'Dependency' },
-            { value: 'ticket', label: 'Ticket' },
-          ]}
-        />
-      </div>
       <label className="sr-only" htmlFor="target-search">
         Search for a decision, project, dependency or ticket
       </label>
@@ -96,7 +69,7 @@ export function TargetPicker({
           aria-expanded={open}
           aria-controls="target-list"
           value={open ? q : selected ? `${selected.ref ? `${selected.ref} · ` : ''}${selected.label}` : q}
-          placeholder="Search decisions, projects, dependencies, tickets…"
+          placeholder="Search for a task, decision or project…"
           onFocus={() => {
             setOpen(true)
             setQ('')
@@ -211,250 +184,111 @@ export function DelayInput({ value, onChange }: { value: number; onChange: (d: n
 
 // ── Exposure ───────────────────────────────────────────────────────────────
 
+const PLAIN_LABEL: Partial<Record<string, string>> = {
+  revenue: 'Sales that come in later',
+  cost: 'Extra costs',
+  benefit: 'Benefits that come later',
+}
+
 export function ExposureCard({ result }: { result: SimulationResult }) {
   const headline = result.calculations.filter((c) => c.category !== 'gross-profit')
   const gp = result.calculations.filter((c) => c.category === 'gross-profit')
   const note = headline.length > 1 ? `${headline.map((c) => usd(c.result)).join(' + ')} = ${usd(result.totals.total)}` : undefined
   return (
     <Card>
-      <CardHeader label="Financial exposure" actions={<FormulaPopover calculations={result.calculations} note={note} variant="link" />} />
-      <div className="flex items-baseline gap-2">
-        <span className="font-mono text-[34px] leading-none font-medium tracking-tight text-slate-900 tabular-nums">
-          {usd(result.totals.total)}
-        </span>
-        <span className="text-xs text-slate-500">over a {result.delayDays}-day slip</span>
-      </div>
-      <dl className="mt-4 grid grid-cols-3 gap-2">
-        {(
-          [
-            ['Revenue timing', result.totals.revenue, 'revenue'],
-            ['Cost', result.totals.cost, 'cost'],
-            ['Delayed benefits', result.totals.benefit, 'benefit'],
-          ] as const
-        ).map(([label, v, cat]) => (
-          <div key={label} className="rounded-lg bg-slate-50 px-2.5 py-2">
-            <dt className="text-[10.5px] text-slate-500">{label}</dt>
-            <dd className="mt-0.5">
-              <Money value={v} short size="sm" calculations={result.calculations.filter((c) => c.category === cat)} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {headline.length > 0 && (
-        <ul className="mt-4 space-y-1.5">
+      <CardHeader title="What it costs" />
+      <Money value={result.totals.total} calculations={result.calculations} note={note} size="xl" />
+      {headline.length > 0 ? (
+        <ul className="mt-4 space-y-2">
           {headline.map((c) => (
-            <li key={c.id} className="rounded-lg border border-slate-100 px-2.5 py-2">
-              <p className="text-[11px] text-slate-500">{c.label}</p>
-              <p className="mt-0.5 font-mono text-[11.5px] text-slate-800">{c.expression}</p>
+            <li key={c.id} className="text-[12.5px]">
+              <p className="text-slate-500">{PLAIN_LABEL[c.category] ?? c.label.replace(/ · .*$/, '')}</p>
+              <p className="text-slate-800">{c.expression}</p>
             </li>
           ))}
         </ul>
+      ) : (
+        <p className="mt-3 text-[12.5px] text-slate-500">Nothing on this path has a money value, so the delay costs nothing directly.</p>
       )}
       {gp.length > 0 && (
-        <p className="mt-2 font-mono text-[11px] text-slate-500">
-          of which gross-profit exposure: {gp.map((c) => usd(c.result)).join(' + ')}
-        </p>
+        <p className="mt-3 text-[12.5px] text-slate-500">Of the delayed sales, {gp.map((c) => usd(c.result)).join(' + ')} is profit.</p>
       )}
-      {headline.length === 0 && (
-        <p className="mt-3 text-xs text-slate-500">Nothing on this path carries a financial input, so there is no $ exposure.</p>
-      )}
-      <IllustrativeNote className="mt-3" />
     </Card>
   )
 }
 
 // ── Affected items ─────────────────────────────────────────────────────────
 
-const GROUPS: { key: string; label: string; icon: LucideIcon; match: (r: EntityRef) => boolean }[] = [
-  { key: 'goal', label: 'Goals', icon: Flag, match: (r) => r.type === 'goal' },
-  { key: 'initiative', label: 'Initiatives', icon: Layers, match: (r) => r.type === 'initiative' },
-  { key: 'milestone', label: 'Milestones', icon: Milestone, match: (r) => r.type === 'milestone' },
-  { key: 'epic', label: 'Epics', icon: FolderKanban, match: (r) => r.type === 'epic' },
-  { key: 'issue', label: 'Tickets', icon: Ticket, match: (r) => r.type === 'issue' },
-]
-
 export function AffectedList({ result }: { result: SimulationResult }) {
   const items = result.affected
     .filter((a) => a.depth > 0)
     .map((a) => ({ a, ref: describeNode(a.id) }))
     .filter((x): x is { a: (typeof result.affected)[number]; ref: EntityRef } => Boolean(x.ref))
-  const teams = new Map<TeamId, number>()
-  for (const { ref } of items) if (ref.teamId) teams.set(ref.teamId, (teams.get(ref.teamId) ?? 0) + 1)
-  const target = describeNode(result.targetId)
-  if (target?.teamId && !teams.has(target.teamId)) teams.set(target.teamId, 0)
-
   return (
     <Card>
-      <CardHeader label="Affected items" title={`${items.length} downstream · ${teams.size} teams`} />
-      {items.length === 0 && <p className="text-xs text-slate-500">No downstream items are affected.</p>}
-      <div className="space-y-3">
-        {GROUPS.map((g) => {
-          const list = items.filter((x) => g.match(x.ref))
-          if (!list.length) return null
-          return (
-            <div key={g.key}>
-              <p className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-                <g.icon size={12} /> {g.label} <span className="font-mono text-slate-400">{list.length}</span>
-              </p>
-              <ul className="space-y-1">
-                {list.map(({ a, ref }) => (
-                  <li key={a.id} className="flex items-center gap-2 text-[12.5px]">
-                    <span className="w-9 shrink-0 font-mono text-[10px] text-slate-400" title={`Depth ${a.depth}`}>
-                      d{a.depth}
-                    </span>
-                    <Link to={ref.href} className="min-w-0 flex-1 truncate text-slate-700 hover:text-emerald-700">
-                      {ref.ref && <span className="mr-1 font-mono text-[11px] text-slate-400">{ref.ref}</span>}
-                      {ref.label}
-                    </Link>
-                    <span
-                      className={`shrink-0 font-mono text-[11px] ${a.delayDays < result.delayDays ? 'text-amber-600' : 'text-rose-500'}`}
-                    >
-                      +{a.delayDays}d
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )
-        })}
-        {teams.size > 0 && (
-          <div>
-            <p className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-              <Users size={12} /> Teams
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {[...teams.keys()].map((t) => {
-                const team = getTeam(t)
-                return (
-                  <Link key={t} to={`/boards?team=${t}`}>
-                    <Pill tone={team.capacityPct > 100 ? 'critical' : 'neutral'}>
-                      {team.name} · {team.capacityPct}%
-                    </Pill>
-                  </Link>
-                )
-              })}
-            </div>
-          </div>
-        )}
-        {result.absorbed.length > 0 && (
-          <p className="rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] text-slate-500">
-            Absorbed by slack:{' '}
-            {result.absorbed.map((a) => `${describeNode(a.id)?.label ?? a.id} (${a.slackDays}d buffer)`).join(', ')}
-          </p>
-        )}
-      </div>
-    </Card>
-  )
-}
-
-// ── AI explanation ─────────────────────────────────────────────────────────
-
-export function AiExplanation({ explanation, result }: { explanation: Explanation; result: SimulationResult }) {
-  return (
-    <Card className="border-emerald-100 bg-gradient-to-b from-emerald-50/40 to-surface">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500 text-white">
-            <Bot size={15} />
-          </span>
-          <div>
-            <p className="text-[13px] font-semibold text-slate-900">ImpactMesh AI · explanation</p>
-            <p className="text-[11px] text-slate-500">Numbers and wording from the ImpactMesh engine · no AI guesses</p>
-          </div>
-        </div>
-        <AiTag label="Rovo" />
-      </div>
-      <div className="mt-3 space-y-2 text-[13px] leading-relaxed text-slate-700">
-        {explanation.paragraphs.map((p, i) => (
-          <p key={i}>{p}</p>
+      <CardHeader title={`It also delays ${items.length} thing${items.length === 1 ? '' : 's'}`} />
+      {items.length === 0 && <p className="text-[12.5px] text-slate-500">Nothing else is affected.</p>}
+      <ul className="space-y-1.5">
+        {items.map(({ a, ref }) => (
+          <li key={a.id} className="flex items-center gap-2 text-[12.5px]">
+            <Link to={ref.href} className="min-w-0 flex-1 truncate text-slate-700 hover:text-emerald-700">
+              {ref.label}
+            </Link>
+            <span className={`shrink-0 text-[11.5px] ${a.delayDays < result.delayDays ? 'text-amber-600' : 'text-rose-500'}`}>+{a.delayDays} days</span>
+          </li>
         ))}
-      </div>
-      <ConfidenceBarBlock result={result} />
-      {explanation.citations.length > 0 && (
-        <div className="mt-3">
-          <SectionLabel>Links that drove this result</SectionLabel>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {explanation.citations.map((c) => (
-              <span
-                key={c.edgeId}
-                className={`inline-flex items-center gap-1 rounded-full border bg-surface px-2 py-0.5 text-[10.5px] ${
-                  c.inferred ? 'border-dashed border-emerald-300 text-emerald-700' : 'border-slate-200 text-slate-600'
-                }`}
-              >
-                {c.inferred && <Sparkles size={9} />}
-                <span className="font-mono">{c.from}</span> → {c.to}
-                <span className="text-slate-400">· {c.inferred ? 'AI-inferred' : c.source}</span>
-              </span>
-            ))}
-          </div>
-        </div>
+      </ul>
+      {result.absorbed.length > 0 && (
+        <p className="mt-3 text-[12px] text-slate-500">
+          Spare time absorbs it for: {result.absorbed.map((a) => describeNode(a.id)?.label ?? a.id).join(', ')}.
+        </p>
       )}
     </Card>
   )
 }
 
-function ConfidenceBarBlock({ result }: { result: SimulationResult }) {
+// ── Plain-words explanation ────────────────────────────────────────────────
+
+export function AiExplanation({ explanation }: { explanation: Explanation; result?: SimulationResult }) {
+  // Keep the story; leave the link-confidence bookkeeping to the relationship review.
+  const paragraphs = explanation.paragraphs.filter((p) => !/AI-inferred|Relationship review/.test(p))
   return (
-    <div className="mt-4 rounded-lg border border-slate-100 bg-surface p-3">
-      <ConfidenceBar confirmed={result.confidence.confirmed} inferred={result.confidence.inferred} />
-    </div>
+    <Card>
+      <CardHeader title="In plain words" />
+      <div className="space-y-2 text-[13px] leading-relaxed text-slate-700">
+        {paragraphs.map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+      </div>
+    </Card>
   )
 }
 
 // ── Interventions ──────────────────────────────────────────────────────────
 
-const RISK_TONE = { low: 'healthy', medium: 'watch', high: 'critical' } as const
-
 export function InterventionCards({
   interventions,
   onApprove,
+  stacked,
 }: {
   interventions: EvaluatedIntervention[]
   onApprove: (i: EvaluatedIntervention) => void
+  /** One per row, for narrow places such as the chat. */
+  stacked?: boolean
 }) {
   return (
-    <div className="grid gap-3 lg:grid-cols-3">
+    <div className={`grid gap-3 ${stacked ? '' : 'lg:grid-cols-3'}`}>
       {interventions.map((i) => (
-        <Card key={i.id} selected={i.recommended} className="relative flex flex-col">
-          {i.recommended && (
-            <span className="absolute -top-2.5 left-4 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm">
-              <Star size={10} fill="currentColor" /> Recommended
-            </span>
-          )}
+        <Card key={i.id} selected={i.recommended} className="flex flex-col">
+          {i.recommended && <p className="mb-1 text-[11.5px] font-semibold text-emerald-700">Recommended</p>}
           <p className="text-[13.5px] font-semibold text-slate-900">{i.title}</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-slate-500">{i.description}</p>
-          <dl className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-            <div className="rounded-lg bg-slate-50 px-2.5 py-2">
-              <dt className="text-slate-500">Days recovered</dt>
-              <dd className="mt-0.5 font-mono text-base text-slate-900">
-                {i.daysRecovered}
-                <span className="text-xs text-slate-400"> / {i.daysRecovered + i.residualDays}</span>
-              </dd>
-            </div>
-            <div className="rounded-lg bg-emerald-50/60 px-2.5 py-2">
-              <dt className="text-slate-500">$ avoided</dt>
-              <dd className="mt-0.5">
-                <Money value={i.avoided.result} calculations={[i.avoided]} short size="md" />
-              </dd>
-            </div>
-            <div className="rounded-lg bg-slate-50 px-2.5 py-2">
-              <dt className="text-slate-500">Cost</dt>
-              <dd className="mt-0.5">
-                <Money value={i.cost.result} calculations={[i.cost]} short size="sm" />
-              </dd>
-            </div>
-            <div className="rounded-lg bg-slate-50 px-2.5 py-2">
-              <dt className="text-slate-500">Risk</dt>
-              <dd className="mt-1">
-                <Pill tone={RISK_TONE[i.risk]} className="capitalize">
-                  {i.risk} risk
-                </Pill>
-              </dd>
-            </div>
-          </dl>
-          <p className="mt-2 text-[11px] text-slate-500">{i.riskNote}</p>
-          <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-            <span className="font-mono text-[11px] text-slate-500">net {usdShort(i.net)}</span>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-slate-500">{i.description}</p>
+          <p className="mt-3 text-[12.5px] text-slate-700">
+            Wins back {i.daysRecovered} of {i.daysRecovered + i.residualDays} days · saves{' '}
+            <Money value={i.avoided.result} calculations={[i.avoided]} short size="sm" /> · costs{' '}
+            <Money value={i.cost.result} calculations={[i.cost]} short size="sm" /> · {i.risk} risk
+          </p>
+          <div className="mt-auto flex justify-end pt-3">
             <Button variant={i.recommended ? 'primary' : 'secondary'} onClick={() => onApprove(i)}>
               Approve…
             </Button>

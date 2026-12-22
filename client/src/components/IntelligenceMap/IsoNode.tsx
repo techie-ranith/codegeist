@@ -126,21 +126,9 @@ export function IsoNode({
           />
         </svg>
 
-        {/* Label + badge — Comper-style beside/below */}
+        {/* Label; the tile's colour already carries its health */}
         <div className="relative z-20 mt-[-6px] flex items-center gap-1.5">
-          <span className="text-[12px] font-semibold tracking-tight text-slate-800 sm:text-[13px]">
-            {node.label}
-          </span>
-          <span
-            className="rounded-full bg-surface px-1.5 py-[2px] text-[10px] leading-none font-semibold"
-            style={{
-              color: colors.border,
-              border: `1px solid ${colors.border}`,
-              boxShadow: '0 1px 2px rgba(15,23,42,0.06)',
-            }}
-          >
-            {node.badge}
-          </span>
+          <span className="text-[12px] font-semibold tracking-tight text-slate-800 sm:text-[13px]">{node.label}</span>
         </div>
       </div>
     </button>

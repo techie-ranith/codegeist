@@ -33,10 +33,8 @@ const DECISION_HEALTH: Record<Decision['status'], Health> = {
 }
 
 const MILESTONE_HEALTH: Record<string, Health> = {
-  'm-gateway': 'attention',
-  'm-billing': 'watch',
-  'm-onboarding': 'healthy',
-  'm-erp': 'watch',
+  'm-sale-start': 'attention',
+  'm-stock-ready': 'healthy',
 }
 
 export function teamEntityId(teamId: string) {

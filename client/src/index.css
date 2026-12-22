@@ -115,7 +115,7 @@
   --color-muted: #94a3b8;
   --color-glass: rgba(15, 22, 40, 0.65);
   --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-mono: "Outfit", ui-sans-serif, system-ui, sans-serif;
 }
 
 /*
@@ -553,4 +553,9 @@ body.im-app :focus-visible {
   .no-print {
     display: none !important;
   }
+}
+
+/* Figures and keys share the body typeface; tabular digits keep columns aligned. */
+body.im-app .font-mono {
+  font-variant-numeric: tabular-nums;
 }

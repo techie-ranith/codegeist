@@ -1,25 +1,17 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, Play, X } from 'lucide-react'
-import { PageFrame, PageHeader, RightPanel } from '../../components/shell/PageFrame'
+import { Play, X } from 'lucide-react'
+import { PageFrame, PageHeader } from '../../components/shell/PageFrame'
 import {
-  AiTag,
-  Avatar,
   Button,
   Card,
   EmptyState,
   ErrorState,
-  GradePill,
   IconButton,
-  IllustrativeNote,
   Money,
-  Pill,
-  Segmented,
-  SectionLabel,
   SkeletonCard,
   Toggle,
-  useToast,
-} from '../../components/ui'
+  useToast } from '../../components/ui'
 import { FlowGraph, buildFlow } from '../../components/graph/FlowGraph'
 import { useAsync } from '../../hooks/useAsync'
 import {
@@ -73,9 +65,10 @@ export function MissionControlPage() {
   const graph = useAsync(getDependencyGraph, [])
   const blockers = useAsync(getHiddenBlockers, [])
 
-  const [layout, setLayout] = useState<'hierarchical' | 'force'>('hierarchical')
-  const [groupBy, setGroupBy] = useState<GroupBy>('none')
-  const [showAi, setShowAi] = useState(true)
+  // One clear layout: top-down, ungrouped, with suggested links shown dashed.
+  const layout = 'hierarchical' as 'hierarchical' | 'force'
+  const groupBy = 'none' as GroupBy
+  const showAi = true
   const [criticalOnly, setCriticalOnly] = useState(false)
   const [slip, setSlip] = useState(14)
 
@@ -161,57 +154,21 @@ export function MissionControlPage() {
   const panel = focus && preview && focusRef ? (
     <SlipPanel focusRef={focusRef} slip={slip} setSlip={setSlip} preview={preview} onClose={() => select(null)} />
   ) : (
-    <RightPanel selectedNodeId="projects" />
+    false
   )
 
   return (
-    <PageFrame subnav panel={panel}>
+    <PageFrame panel={panel}>
       <div className="flex h-full min-h-0 flex-col p-6 pb-4">
         <PageHeader
-          label="MissionControl"
-          title="Dependency intelligence"
-          description="Hidden blockers, cross-team dependencies and what breaks if something slips. Click any node to preview its cascade."
+          title="Dependencies"
+          description="What is waiting on what. Click an item to see what a delay would hit."
         />
 
         <Card padded={false} className="flex min-h-[680px] flex-1 flex-col overflow-hidden">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-100 px-4 py-2.5">
-            <Segmented
-              size="xs"
-              label="Layout"
-              value={layout}
-              onChange={setLayout}
-              options={[
-                { value: 'hierarchical', label: 'Hierarchical' },
-                { value: 'force', label: 'Force' },
-              ]}
-            />
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] text-slate-500">Group by</span>
-              <Segmented
-                size="xs"
-                label="Group by"
-                value={groupBy}
-                onChange={setGroupBy}
-                options={[
-                  { value: 'none', label: 'None' },
-                  { value: 'team', label: 'Team' },
-                  { value: 'initiative', label: 'Initiative' },
-                ]}
-              />
-            </div>
-            <Toggle checked={showAi} onChange={setShowAi} label="Show AI-inferred links" />
-            <Toggle checked={criticalOnly} onChange={setCriticalOnly} label="Critical path only" />
-            <div className="ml-auto flex items-center gap-3 text-[10.5px] text-slate-500">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-0.5 w-4 bg-slate-500" /> confirmed
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-4 border-t border-dashed border-emerald-500" /> AI-inferred
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-0.5 w-4 bg-rose-400" /> critical path
-              </span>
-            </div>
+            <Toggle checked={criticalOnly} onChange={setCriticalOnly} label="Only the critical path" />
+            <p className="ml-auto text-[11.5px] text-slate-500">Red: the critical path. Dashed: suggested, not yet confirmed.</p>
           </div>
           <div className="relative min-h-0 flex-1 bg-canvas">
             {graph.loading && !graph.data ? (
@@ -242,8 +199,8 @@ export function MissionControlPage() {
 
         <section className="mt-5" aria-labelledby="hb-h">
           <div className="mb-2 flex items-center justify-between">
-            <h2 id="hb-h" className="font-mono text-[11px] font-medium tracking-[0.14em] text-slate-500 uppercase">
-              Hidden blockers · cross-team blocks nobody owns
+            <h2 id="hb-h" className="text-[15px] font-semibold tracking-tight text-slate-900">
+              Blocked across teams
             </h2>
           </div>
           {blockers.loading && !blockers.data ? (
@@ -256,38 +213,16 @@ export function MissionControlPage() {
             <div className="grid gap-3 lg:grid-cols-3">
               {blockers.data.map((b) => (
                 <Card key={`${b.blocker.key}-${b.blocked.key}`} className="flex flex-col">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5">
-                      <AlertTriangle size={13} className="text-rose-500" />
-                      <Link to={`/boards?issue=${b.blocker.key}`} className="font-mono text-[11.5px] text-blue-500 hover:underline">
-                        {b.blocker.key}
-                      </Link>
-                      <span className="text-slate-400">blocks</span>
-                      <Link to={`/boards?issue=${b.blocked.key}`} className="font-mono text-[11.5px] text-blue-500 hover:underline">
-                        {b.blocked.key}
-                      </Link>
-                    </span>
-                    <Pill tone={b.age > 14 ? 'critical' : 'watch'}>{b.age}d old</Pill>
-                  </div>
-                  <p className="mt-2 text-[12.5px] font-medium text-slate-800">{b.blocker.title}</p>
-                  <p className="mt-1 text-[11.5px] text-slate-500">{b.reason}</p>
-                  <div className="mt-3 flex items-center justify-between gap-2 text-[11.5px]">
-                    <span className="inline-flex items-center gap-1.5 text-slate-600">
-                      <Avatar initials={getPerson(b.ownerId)?.initials} teamId={getPerson(b.ownerId)?.teamId} size={18} title={personName(b.ownerId)} />
-                      {b.ownerId ? personName(b.ownerId) : <span className="text-rose-500">Unowned</span>}
-                      <span className="text-slate-400">· {getTeam(b.blocker.teamId).name} → {getTeam(b.blocked.teamId).name}</span>
-                    </span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-1">
-                    {b.impactedGoals.map((g) => (
-                      <Link key={g.id} to={g.href}>
-                        <Pill tone="info">{g.label}</Pill>
-                      </Link>
-                    ))}
-                  </div>
+                  <Link to={`/boards?issue=${b.blocker.key}`} className="text-[13px] font-medium text-slate-800 hover:text-emerald-700">
+                    {b.blocker.title}
+                  </Link>
+                  <p className="mt-1 text-[12px] text-slate-500">
+                    {b.blocker.key} holds up {b.blocked.key} “{b.blocked.title}” ({getTeam(b.blocked.teamId).name}) · {b.age} days
+                  </p>
+                  <p className="mt-1 text-[12px] text-slate-500">Owner: {b.ownerId ? personName(b.ownerId) : <span className="text-rose-500">nobody</span>}</p>
                   <div className="mt-auto pt-3">
                     <Button size="xs" to={`/simulator?target=${b.blocker.key}&days=14`} icon={<Play size={11} />}>
-                      Simulate 14-day slip
+                      What if it slips?
                     </Button>
                   </div>
                 </Card>
@@ -319,12 +254,8 @@ function SlipPanel({
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-start justify-between gap-2 border-b border-slate-200/80 px-4 pt-4 pb-3">
         <div className="min-w-0">
-          <SectionLabel>What breaks if this slips?</SectionLabel>
-          <div className="mt-1.5 flex items-center gap-1.5">
-            {focusRef.ref && <span className="font-mono text-[11px] text-slate-400">{focusRef.ref}</span>}
-            <span className="truncate text-[13.5px] font-semibold text-slate-900">{focusRef.label}</span>
-            <GradePill grade={focusRef.grade} note={focusRef.gradeNote} />
-          </div>
+          <p className="text-[12.5px] text-slate-500">If this is late</p>
+          <p className="mt-0.5 truncate text-[14px] font-semibold text-slate-900">{focusRef.label}</p>
         </div>
         <IconButton label="Close slip preview" onClick={onClose}>
           <X size={14} />
@@ -332,7 +263,7 @@ function SlipPanel({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         <label className="flex items-center justify-between text-[11.5px] text-slate-600" htmlFor="slip">
-          Slip <span className="font-mono text-slate-900">{slip} days</span>
+          Delay <span className="text-slate-900">{slip} days</span>
         </label>
         <input
           id="slip"
@@ -344,42 +275,27 @@ function SlipPanel({
           className="range-emerald mt-1.5 w-full"
         />
         <div className="mt-3 rounded-xl border border-slate-200 bg-surface p-3">
-          <p className="text-[11px] text-slate-500">Exposure</p>
+          <p className="text-[12px] text-slate-500">It would cost</p>
           <Money value={preview.totals.total} calculations={preview.calculations} size="lg" />
-          <p className="mt-1 text-[11px] text-slate-500">
-            {preview.affected.length - 1} downstream · {preview.confidence.confirmedPct}% confirmed links
-            {preview.confidence.inferred > 0 && <AiTag className="ml-1" label={`${preview.confidence.inferred} AI-inferred`} />}
-          </p>
         </div>
-        <div className="mt-3 space-y-3">
-          {[...byDepth.entries()].map(([depth, list]) => (
-            <div key={depth}>
-              <p className="font-mono text-[10px] tracking-[0.14em] text-slate-400 uppercase">Depth {depth}</p>
-              <ul className="mt-1 space-y-1">
-                {list.map((a) => {
-                  const r = describeNode(a.id)
-                  if (!r) return null
-                  return (
-                    <li key={a.id} className="flex items-center gap-2 text-[12px]">
-                      <span className="min-w-0 flex-1 truncate text-slate-700">
-                        {r.ref && <span className="mr-1 font-mono text-[10.5px] text-slate-400">{r.ref}</span>}
-                        {r.label}
-                      </span>
-                      <span className="text-[10px] text-slate-400 capitalize">{r.type}</span>
-                      <span className={`font-mono text-[11px] ${a.delayDays < slip ? 'text-amber-600' : 'text-rose-500'}`}>+{a.delayDays}d</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          ))}
-          {byDepth.size === 0 && <p className="text-xs text-slate-500">Nothing downstream is affected at this slip.</p>}
-        </div>
-        <IllustrativeNote className="mt-3" />
+        <p className="mt-4 text-[12px] font-medium text-slate-500">It would also delay</p>
+        <ul className="mt-1.5 space-y-1">
+          {[...byDepth.values()].flat().map((a) => {
+            const r = describeNode(a.id)
+            if (!r) return null
+            return (
+              <li key={a.id} className="flex items-center gap-2 text-[12.5px]">
+                <span className="min-w-0 flex-1 truncate text-slate-700">{r.label}</span>
+                <span className={`text-[11.5px] ${a.delayDays < slip ? 'text-amber-600' : 'text-rose-500'}`}>+{a.delayDays}d</span>
+              </li>
+            )
+          })}
+          {byDepth.size === 0 && <li className="text-xs text-slate-500">Nothing else.</li>}
+        </ul>
       </div>
       <div className="border-t border-slate-200/80 px-4 py-3">
         <Button variant="primary" className="w-full" to={`/simulator?target=${focusRef.id}&days=${slip}`} icon={<Play size={13} />}>
-          Open in Impact Simulator
+          Open in What-if
         </Button>
       </div>
     </div>

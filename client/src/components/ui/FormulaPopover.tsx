@@ -12,10 +12,12 @@ type Props = {
   /** Show the text link instead of the icon. */
   variant?: 'icon' | 'link'
   className?: string
+  /** When given, this (usually the figure itself) opens the formula instead of an icon. */
+  children?: ReactNode
 }
 
 /** "How is this calculated?" — shows the deterministic formula and its inputs. */
-export function FormulaPopover({ calculations, title = 'How is this calculated?', note, variant = 'icon', className = '' }: Props) {
+export function FormulaPopover({ calculations, title = 'How is this calculated?', note, variant = 'icon', className = '', children }: Props) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; left: number; above: boolean }>({ top: 0, left: 0, above: false })
   const btn = useRef<HTMLButtonElement>(null)
@@ -76,13 +78,19 @@ export function FormulaPopover({ calculations, title = 'How is this calculated?'
           setOpen((v) => !v)
         }}
         className={
-          variant === 'icon'
-            ? `inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 ${className}`
-            : `inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 hover:text-emerald-700 hover:underline ${className}`
+          children
+            ? `cursor-help underline decoration-slate-300 decoration-dotted underline-offset-4 transition hover:decoration-emerald-500 ${className}`
+            : variant === 'icon'
+              ? `inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-slate-300 transition hover:bg-slate-100 hover:text-emerald-600 ${className}`
+              : `inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 hover:text-emerald-700 hover:underline ${className}`
         }
       >
-        <Calculator size={variant === 'icon' ? 12 : 11} strokeWidth={1.75} />
-        {variant === 'link' && 'How is this calculated?'}
+        {children ?? (
+          <>
+            <Calculator size={variant === 'icon' ? 12 : 11} strokeWidth={1.75} />
+            {variant === 'link' && 'How is this calculated?'}
+          </>
+        )}
       </button>
       {open &&
         createPortal(
@@ -127,10 +135,7 @@ export function FormulaPopover({ calculations, title = 'How is this calculated?'
                 <p className="rounded-lg border border-emerald-100 bg-emerald-50/60 px-2.5 py-2 font-mono text-[11.5px] text-emerald-800">{note}</p>
               )}
             </div>
-            <p className="mt-3 border-t border-slate-100 pt-2 text-[10.5px] leading-snug text-slate-400">
-              Deterministic · computed by ImpactMesh from owned business inputs. AI does not produce these numbers. Illustrative —
-              demo assumptions.
-            </p>
+            <p className="mt-3 border-t border-slate-100 pt-2 text-[11px] text-slate-400">Worked out from your own business inputs.</p>
           </div>,
           document.body,
         )}
@@ -157,22 +162,26 @@ export function Money({
   className = '',
   title,
   suffix,
+  inverse,
 }: {
   value: number
   calculations: Calculation[]
   note?: string
   short?: boolean
-  size?: 'sm' | 'md' | 'lg' | 'xl'
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
   className?: string
   title?: string
   suffix?: ReactNode
+  /** White figure, for a coloured card. */
+  inverse?: boolean
 }) {
-  const sizeCls = { sm: 'text-xs', md: 'text-sm', lg: 'text-xl', xl: 'text-3xl tracking-tight' }[size]
+  const sizeCls = { sm: 'text-xs', md: 'text-sm', lg: 'text-xl', xl: 'text-3xl tracking-tight', '2xl': 'text-[40px] leading-none tracking-tight' }[size]
   return (
     <span className={`inline-flex items-center gap-1 ${className}`}>
-      <span className={`font-mono font-medium text-slate-900 tabular-nums ${sizeCls}`}>{short ? usdShort(value) : usd(value)}</span>
+      <FormulaPopover calculations={calculations} note={note} title={title}>
+        <span className={`font-semibold tabular-nums ${inverse ? 'text-white' : 'text-slate-900'} ${sizeCls}`}>{short ? usdShort(value) : usd(value)}</span>
+      </FormulaPopover>
       {suffix}
-      <FormulaPopover calculations={calculations} note={note} title={title} />
     </span>
   )
 }

@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Card, EmptyState, IllustrativeNote, Money, Pill, SectionLabel, Segmented } from '../components/ui'
-import { ISSUE_STATUS_LABEL } from '../data/issues'
+import { IssueStatusPill } from '../components/shared/IssueRow'
 import { describeNode, issuesNow, personName, simulateNow } from '../services'
 import { getState, useStoreVersion } from '../services/store'
 import { usePlatform } from './Platform'
@@ -27,7 +27,9 @@ export function IssueImpactPanel({ issueKey }: { issueKey?: string }) {
         <EmptyState
           title={issueKey ? `${issueKey} isn’t in the ImpactMesh workspace` : 'No issue in view'}
           body={
-            demo
+            context?.mode === 'live' && context.liveError
+              ? `ImpactMesh couldn’t read this site’s live data: ${context.liveError}`
+              : demo
               ? 'ImpactMesh is showing its demo workspace. Turn on live mode in ImpactMesh → Admin → Connections to analyse this site’s Jira issues.'
               : 'It may be outside the projects ImpactMesh reads, or beyond the live-read limit. Check Admin → Connections.'
           }
@@ -43,7 +45,7 @@ export function IssueImpactPanel({ issueKey }: { issueKey?: string }) {
   return (
     <div className="space-y-3 p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <Pill tone={issue.status === 'blocked' ? 'critical' : issue.status === 'done' ? 'healthy' : 'info'}>{ISSUE_STATUS_LABEL[issue.status]}</Pill>
+        <IssueStatusPill status={issue.status} />
         {issue.critical && <Pill tone="watch">Critical path</Pill>}
         <span className="text-xs text-slate-500">
           {issue.epic.title} · {personName(issue.assigneeId)} · {issue.daysInStatus} days in status

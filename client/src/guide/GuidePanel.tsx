@@ -8,7 +8,7 @@ import { STORY, STORY_TITLE } from './story'
 /** Floating walkthrough that follows the user across screens. */
 export function GuidePanel() {
   useStoreVersion()
-  const { guideStep, setGuideStep, guideMinimized, setGuideMinimized, railExpanded } = useAppState()
+  const { guideStep, setGuideStep, guideMinimized, setGuideMinimized } = useAppState()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
 
@@ -22,7 +22,7 @@ export function GuidePanel() {
 
   const step = STORY[Math.min(guideStep, STORY.length - 1)]
   const onScreen = pathname === step.href.split('?')[0]
-  const left = railExpanded ? 224 : 64
+  const left = 16
 
   const go = (i: number) => {
     setGuideStep(i)
@@ -53,7 +53,7 @@ export function GuidePanel() {
       <div className="flex items-center gap-2 bg-ink px-4 py-2.5 text-white">
         <Compass size={15} className="text-emerald-400" />
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[10px] tracking-[0.14em] text-emerald-300 uppercase">Guided example</p>
+          <p className="text-[10px] text-emerald-300">Guided example</p>
           <p className="truncate text-[12.5px] font-semibold">{STORY_TITLE}</p>
         </div>
         <button type="button" aria-label="Minimise guide" onClick={() => setGuideMinimized(true)} className="rounded-md p-1 text-white/70 hover:bg-white/10 hover:text-white">
@@ -170,8 +170,8 @@ export function StartGuideButton({ variant = 'pill', label = 'Guided example' }:
       onClick={start}
       className={
         variant === 'primary'
-          ? 'inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-xs font-medium text-white shadow-sm hover:bg-ink-hover'
-          : 'inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100'
+          ? 'inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-xs font-medium whitespace-nowrap text-white shadow-sm hover:bg-ink-hover'
+          : 'inline-flex h-10 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-4 text-xs font-medium whitespace-nowrap text-emerald-700 hover:bg-emerald-100'
       }
     >
       <Compass size={13} />

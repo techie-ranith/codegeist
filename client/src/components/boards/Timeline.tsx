@@ -52,7 +52,7 @@ export function Timeline({ issues, onOpen }: { issues: IssueView[]; onOpen: (key
       <div className="flex" style={{ minWidth: LABEL_W + width }}>
         {/* Labels */}
         <div className="sticky left-0 z-10 shrink-0 border-r border-slate-100 bg-surface" style={{ width: LABEL_W }}>
-          <div className="h-8 border-b border-slate-100 px-3 py-2 font-mono text-[10px] tracking-[0.14em] text-slate-400 uppercase">Work item</div>
+          <div className="h-8 border-b border-slate-100 px-3 py-2 text-[10px] text-slate-400">Work item</div>
           {model.rows.map((r) =>
             r.kind === 'epic' ? (
               <div key={r.key} className="flex items-center bg-slate-50/80 px-3 text-[11px] font-semibold text-slate-600" style={{ height: ROW }}>

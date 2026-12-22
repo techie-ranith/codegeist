@@ -36,7 +36,7 @@ export type GraphEntity = {
   id: string
   type: EntityType
   label: string
-  /** Short reference such as an epic key (PLAT-100) or decision key (DEC-07). */
+  /** Short reference such as an epic key (SALE-1) or decision key (DEC-01). */
   ref?: string
   health: Health
   grade: Grade
@@ -198,6 +198,8 @@ export type FinancialProfile = {
   entityId: string
   initiativeId: string
   name: string
+  /** Optional plain-English note shown next to the inputs. */
+  note?: string
   model: FinancialModel
   expectedAnnualRevenue: number
   dailyCost: number

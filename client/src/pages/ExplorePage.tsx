@@ -12,6 +12,7 @@ import {
   ErrorState,
   GradePill,
   IllustrativeNote,
+  List,
   Money,
   Pill,
   Segmented,
@@ -57,7 +58,7 @@ export function ExplorePage() {
   return (
     <PageFrame panel={false}>
       <div className="mx-auto max-w-[1280px] p-6">
-        <PageHeader label="Explore" title="Search everything ImpactMesh knows" description="Goals, decisions, projects, Jira issues, teams and people — with their relationships." />
+        <PageHeader title="Search" description="Find a goal, decision, task, team or person and see what it is connected to." />
         <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
           <div>
             <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-surface px-3 focus-within:border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-100">
@@ -69,7 +70,7 @@ export function ExplorePage() {
                 id="explore-q"
                 value={q}
                 onChange={(e) => set({ q: e.target.value })}
-                placeholder="Search by name or key, e.g. ERP-12, auth, Priya"
+                placeholder="Search by name or key, e.g. SALE-5, checkout, Leo"
                 className="h-10 flex-1 bg-transparent text-[13px] outline-none placeholder:text-slate-400"
               />
             </div>
@@ -185,7 +186,7 @@ function EntityDetailView({ d }: { d: EntityDetail }) {
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-[11px] tracking-[0.14em] text-slate-500 uppercase">{d.ref.type}</p>
+            <p className="text-[11px] text-slate-500">{d.ref.type}</p>
             <div className="mt-1 flex items-center gap-2">
               {'ref' in d.ref && d.ref.ref && <span className="font-mono text-[12px] text-slate-400">{d.ref.ref}</span>}
               <h2 className="text-[18px] font-semibold tracking-tight text-slate-900">{d.ref.label}</h2>
@@ -227,7 +228,7 @@ function EntityDetailView({ d }: { d: EntityDetail }) {
       </Card>
       <Card padded={false} className="overflow-hidden">
         <div className="border-b border-slate-100 px-4 py-2.5">
-          <p className="font-mono text-[11px] tracking-[0.14em] text-slate-500 uppercase">Relationships</p>
+          <p className="text-[11px] text-slate-500">Relationships</p>
         </div>
         <div className="h-[340px] bg-canvas">
           {all.length ? (
@@ -242,7 +243,7 @@ function EntityDetailView({ d }: { d: EntityDetail }) {
       {all.length > 0 && (
         <Card>
           <CardHeader label="Linked items" title={`${all.length} relationships`} />
-          <ul className="divide-y divide-slate-100">
+          <List>
             {all.map((x, i) => (
               <li key={i} className="flex items-center gap-2 py-2 text-[12.5px]">
                 <Pill tone="neutral">{x.dir === 'in' ? '← in' : 'out →'}</Pill>
@@ -254,7 +255,7 @@ function EntityDetailView({ d }: { d: EntityDetail }) {
                 {x.rel.source === 'ai-inferred' && !x.rel.confirmed ? <AiTag /> : <span className="text-[10.5px] text-slate-400 capitalize">{x.rel.source}</span>}
               </li>
             ))}
-          </ul>
+          </List>
         </Card>
       )}
     </div>

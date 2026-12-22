@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { ArrowUp, Bot, ChevronRight, ExternalLink, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowUp, BookOpen, Bot, ExternalLink, Flag, Maximize2, Minimize2, Ticket, X } from 'lucide-react'
 import { usePlatform } from '../../forge/Platform'
 import { useToast } from '../ui'
+import { AnswerBlocks } from '../chat/AnswerBlocks'
+import { SuggestionChips, TypingIndicator, UserMessage } from '../chat/ChatParts'
 import { ask, SUGGESTED_PROMPTS, type AskAnswer } from '../../services/explain'
-import { ROUTES } from '../../routes'
 
 type Msg = { id: string; prompt: string; answer?: AskAnswer; error?: string; rovo?: 'sent' | 'failed' }
 
@@ -19,10 +20,11 @@ const STARTERS = ['Give me this week’s executive brief', ...SUGGESTED_PROMPTS.
  * the figures match and the web demo works without Rovo.
  */
 export function AgentBubble() {
-  const { pathname } = useLocation()
   const platform = usePlatform()
   const toast = useToast()
   const [open, setOpen] = useState(false)
+  /** Larger panel, with answers in full: this bubble is the only place to ask now. */
+  const [wide, setWide] = useState(false)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -36,9 +38,6 @@ export function AgentBubble() {
     end.current?.scrollIntoView({ block: 'end' })
   }, [msgs])
 
-  // The Ask page is the full-size version of this chat.
-  if (pathname.startsWith(ROUTES.ask)) return null
-
   const patch = (id: string, p: Partial<Msg>) => setMsgs((m) => m.map((x) => (x.id === id ? { ...x, ...p } : x)))
 
   const toRovo = async (prompt?: string, id?: string) => {
@@ -51,6 +50,9 @@ export function AgentBubble() {
     }
   }
 
+  // What the conversation is about, so "who owns it?" follows on from the last answer.
+  const last = [...msgs].reverse().find((m) => m.answer)?.answer
+
   const send = async (prompt: string) => {
     const text = prompt.trim()
     if (!text || busy) return
@@ -60,7 +62,7 @@ export function AgentBubble() {
     setBusy(true)
     if (platform.rovo) void toRovo(text, id)
     try {
-      patch(id, { answer: await ask(text) })
+      patch(id, { answer: await ask(text, last?.focus) })
     } catch (e) {
       patch(id, { error: e instanceof Error ? e.message : 'Something went wrong.' })
     } finally {
@@ -75,7 +77,9 @@ export function AgentBubble() {
           role="dialog"
           aria-label="Impact Analyst chat"
           onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
-          className="animate-fade-up fixed right-5 bottom-24 z-[200] flex h-[min(560px,calc(100dvh-140px))] w-[min(380px,calc(100vw-40px))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-[0_24px_60px_rgba(15,23,42,0.22)]"
+          className={`animate-fade-up fixed right-5 bottom-24 z-[200] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-[0_24px_60px_rgba(15,23,42,0.22)] transition-[width,height] duration-200 ${
+            wide ? 'h-[calc(100dvh-140px)] w-[min(720px,calc(100vw-40px))]' : 'h-[min(560px,calc(100dvh-140px))] w-[min(400px,calc(100vw-40px))]'
+          }`}
         >
           <header className="flex items-center gap-2.5 border-b border-slate-100 px-4 py-3">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white">
@@ -83,7 +87,7 @@ export function AgentBubble() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[13.5px] font-semibold text-slate-900">Impact Analyst</p>
-              <p className="text-[11px] text-slate-500">{platform.rovo ? 'Rovo agent · figures from the ImpactMesh engine' : 'Figures from the ImpactMesh engine'}</p>
+              <p className="text-[11px] text-slate-500">{platform.rovo ? 'Also in Rovo' : 'Ask about the work and what delays cost'}</p>
             </div>
             {platform.rovo && (
               <button
@@ -95,6 +99,15 @@ export function AgentBubble() {
                 Rovo <ExternalLink size={11} />
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setWide(!wide)}
+              aria-label={wide ? 'Make the chat smaller' : 'Make the chat larger'}
+              title={wide ? 'Smaller' : 'Larger, with full answers'}
+              className="hidden h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 sm:flex"
+            >
+              {wide ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -109,31 +122,23 @@ export function AgentBubble() {
             {msgs.length === 0 && (
               <div>
                 <p className="text-[13px] leading-relaxed text-slate-600">
-                  Ask about delays, decisions, goals, people or what is blocked. Every number comes from the engine, with its formula.
+                  Ask about delays, decisions, goals, people or what is blocked.
                 </p>
-                <div className="mt-3 flex flex-col items-start gap-1.5">
-                  {STARTERS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => void send(s)}
-                      className="rounded-full border border-slate-200 bg-surface px-3 py-1.5 text-left text-[12px] text-slate-700 hover:border-emerald-300 hover:bg-emerald-50"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
+                <SuggestionChips prompts={STARTERS} onPick={(s) => void send(s)} className="mt-3 flex-col items-start" />
               </div>
             )}
             {msgs.map((m) => (
               <div key={m.id} className="space-y-2">
-                <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-ink px-3 py-2 text-[12.5px] text-white">{m.prompt}</p>
+                <UserMessage size="sm">{m.prompt}</UserMessage>
                 {m.error ? (
                   <p className="text-[12.5px] text-rose-600">{m.error}</p>
                 ) : !m.answer ? (
-                  <p className="text-[12px] text-slate-400">Working it out…</p>
+                  <TypingIndicator />
                 ) : (
-                  <Answer answer={m.answer} />
+                  <Answer answer={m.answer} full={wide} />
+                )}
+                {m.answer && m.answer === last && m === msgs[msgs.length - 1] && !busy && (
+                  <SuggestionChips size="sm" prompts={m.answer.suggestions ?? []} onPick={(s) => void send(s)} />
                 )}
                 {m.rovo === 'sent' && <p className="text-[11px] text-emerald-700">Also sent to the Rovo Impact Analyst. Its reply is in the Rovo panel.</p>}
                 {m.rovo === 'failed' && (
@@ -190,8 +195,9 @@ export function AgentBubble() {
   )
 }
 
-function Answer({ answer }: { answer: AskAnswer }) {
-  const list = answer.list ?? []
+const SOURCE_ICON = { jira: Ticket, confluence: BookOpen, goal: Flag }
+
+function Answer({ answer, full }: { answer: AskAnswer; full: boolean }) {
   return (
     <div className="space-y-2 rounded-2xl rounded-bl-md border border-slate-200 bg-surface px-3 py-2.5">
       {answer.paragraphs.map((p, i) => (
@@ -199,25 +205,25 @@ function Answer({ answer }: { answer: AskAnswer }) {
           {p}
         </p>
       ))}
-      {list.length > 0 && (
-        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-100">
-          {list.slice(0, 4).map((item) => (
-            <li key={item.label}>
-              <Link to={item.href} className="flex items-center gap-2 px-2.5 py-1.5 hover:bg-slate-50">
-                <span className="min-w-0 flex-1 truncate text-[12px] text-slate-800">{item.label}</span>
-                {item.value && <span className="font-mono text-[11.5px] text-slate-900">{item.value}</span>}
-                <ChevronRight size={12} className="text-slate-300" aria-hidden />
+      <AnswerBlocks answer={answer} compact={!full} />
+      {answer.kind !== 'chat' && answer.sources.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2">
+          <span className="text-[11px] text-slate-400">Sources</span>
+          {answer.sources.map((src) => {
+            const Icon = SOURCE_ICON[src.kind]
+            return (
+              <Link
+                key={`${src.kind}-${src.href}-${src.label}`}
+                to={src.href}
+                className="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
+              >
+                <Icon size={10} className="shrink-0" />
+                <span className="truncate">{src.label}</span>
               </Link>
-            </li>
-          ))}
-        </ul>
+            )
+          })}
+        </div>
       )}
-      <Link
-        to={`${ROUTES.ask}?q=${encodeURIComponent(answer.prompt)}`}
-        className="inline-flex items-center gap-1 text-[11.5px] font-medium text-emerald-700 hover:underline"
-      >
-        Full answer with sources <ChevronRight size={12} />
-      </Link>
     </div>
   )
 }

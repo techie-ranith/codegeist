@@ -1,28 +1,29 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { TopBar } from './TopBar'
-import { LeftRail } from './LeftRail'
-import { CommandPalette } from './CommandPalette'
+import { DataBanner } from './DataBanner'
+import { Sidebar } from './Sidebar'
 import { AgentBubble } from './AgentBubble'
 import { GuidePanel } from '../../guide/GuidePanel'
 
 const TITLES: [RegExp, string][] = [
-  [/^\/home/, 'Home'],
-  [/^\/boards/, 'Boards'],
-  [/^\/dashboard$/, 'Impact Map'],
-  [/^\/dashboards\/mission-control/, 'MissionControl'],
-  [/^\/dashboards\/decisions/, 'DecisionOS'],
-  [/^\/dashboards\/impact-chain/, 'ImpactChain'],
-  [/^\/simulator/, 'Impact Simulator'],
-  [/^\/ask/, 'Ask'],
+  [/^\/home/, 'Overview'],
+  [/^\/boards/, 'Work'],
+  [/^\/dashboards\/mission-control/, 'Dependencies'],
+  [/^\/dashboards\/decisions/, 'Decisions'],
+  [/^\/dashboards\/impact-chain/, 'Value chain'],
+  [/^\/simulator/, 'What-if'],
   [/^\/explore/, 'Explore'],
   [/^\/reports/, 'Reports'],
   [/^\/admin/, 'Admin'],
 ]
 
-/** Shared chrome for every app route: top bar, left rail, ⌘K palette. */
+/** Shared chrome for every app route: the sidebar, and beside it the header (with search) over the page. */
 export function AppShell() {
   const { pathname } = useLocation()
+  const [navOpen, setNavOpen] = useState(false)
+  // The mobile drawer closes once a link in it has been followed.
+  useEffect(() => setNavOpen(false), [pathname])
 
   useEffect(() => {
     const title = TITLES.find(([re]) => re.test(pathname))?.[1]
@@ -43,14 +44,14 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <TopBar />
       <div className="flex min-h-0 flex-1">
-        <LeftRail />
+        <Sidebar mobileOpen={navOpen} onClose={() => setNavOpen(false)} />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <TopBar onOpenNav={() => setNavOpen(true)} />
+          <DataBanner />
           <Outlet />
         </div>
       </div>
-      <CommandPalette />
       <GuidePanel />
       <AgentBubble />
     </div>

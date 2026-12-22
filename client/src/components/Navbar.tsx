@@ -60,7 +60,7 @@ export function Navbar() {
             to="/dashboard"
             className="hidden rounded-full bg-emerald px-4 py-2 text-sm font-medium text-navy-950 shadow-[0_0_24px_rgba(34,197,94,0.35)] transition hover:bg-neon sm:inline-flex"
           >
-            Explore Demo
+            Open the demo
           </Link>
           <button
             type="button"
@@ -99,7 +99,7 @@ export function Navbar() {
                   className="flex items-center justify-center rounded-full bg-emerald px-4 py-3 text-sm font-medium text-navy-950"
                   onClick={() => setOpen(false)}
                 >
-                  Explore Demo
+                  Open the demo
                 </Link>
               </li>
             </ul>

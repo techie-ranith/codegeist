@@ -141,7 +141,7 @@ export function LaneNode({ data }: NodeProps<LaneFlowNode>) {
       className="pointer-events-none relative rounded-2xl border border-dashed border-slate-200 bg-surface/40"
       style={{ width: data.width, height: data.height }}
     >
-      <span className="absolute top-2 left-3 font-mono text-[10px] tracking-[0.14em] text-slate-400 uppercase">{data.label}</span>
+      <span className="absolute top-2 left-3 text-[10px] text-slate-400">{data.label}</span>
     </div>
   )
 }

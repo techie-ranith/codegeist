@@ -12,6 +12,7 @@ import {
   EmptyState,
   ErrorState,
   IllustrativeNote,
+  List,
   Modal,
   Pill,
   Segmented,
@@ -36,49 +37,58 @@ import {
 } from '../services'
 import type { Relationship, Rules } from '../data/types'
 import { PERMISSIONS, PERSONAS, PERSONA_ORDER } from '../state/personas'
-import { num, relativeTime, shortDate, usd } from '../lib/format'
+import { relativeTime, shortDate, usd } from '../lib/format'
+import { ADMIN_SECTIONS, ROUTES, type AdminTab } from '../routes'
 import { useAppState } from '../state/AppState'
 import { useCan, usePlatform } from '../forge/Platform'
 import { useWrite } from '../hooks/useWrite'
 import { AccessPanel, ConnectionsTab } from './admin/ForgeAdmin'
+import { PrivacyTab } from './admin/PrivacyTab'
 
-type Tab = 'sources' | 'connections' | 'relationships' | 'financials' | 'rules' | 'personas'
+const SECTION_BLURB: Record<AdminTab, string> = {
+  sources: 'The Atlassian apps ImpactMesh reads from and writes to.',
+  connections: 'Which projects and spaces ImpactMesh reads, and whether it shows sample or live data.',
+  relationships: 'Links the engine inferred between work and decisions, waiting for a person to confirm.',
+  financials: 'The money inputs behind every figure, with who changed what.',
+  rules: 'Thresholds that decide when something counts as stalled or over capacity.',
+  personas: 'Who holds which role, and what each role can do.',
+  privacy: 'What ImpactMesh reads, stores and writes, and how long it keeps it.',
+}
 
+/** Admin: one section at a time, chosen from the sidebar's Admin dropdown. */
 export function AdminPage() {
   const platform = usePlatform()
-  const [params, setParams] = useSearchParams()
-  const tab = (params.get('tab') as Tab) ?? 'sources'
+  const [params] = useSearchParams()
+  const requested = params.get('tab') as AdminTab | null
+  const sections = ADMIN_SECTIONS.filter((s) => !('forgeOnly' in s) || platform.forge)
+  const section = sections.find((s) => s.tab === requested) ?? sections[0]
+  const tab = section.tab
   const rels = useAsync(getRelationships, [])
   const pending = (rels.data ?? []).filter((r) => r.source === 'ai-inferred' && !r.confirmed && !r.rejected).length
   return (
     <PageFrame panel={false}>
-      <div className="mx-auto max-w-[1200px] p-6">
+      <div className="mx-auto max-w-[1200px] p-6 pt-4">
         <PageHeader
-          label="Admin"
-          title="Workspace settings"
-          description="Connections, AI relationship review, business inputs, rules and persona permissions."
+          title={section.label}
+          description={SECTION_BLURB[tab]}
           actions={
-            <Segmented<Tab>
-              label="Admin section"
-              value={tab}
-              onChange={(t) => setParams({ tab: t }, { replace: true })}
-              options={[
-                { value: 'sources', label: 'Data sources' },
-                ...(platform.forge ? [{ value: 'connections' as const, label: 'Connections' }] : []),
-                { value: 'relationships', label: 'Relationship review', count: pending },
-                { value: 'financials', label: 'Financial inputs' },
-                { value: 'rules', label: 'Rules & thresholds' },
-                { value: 'personas', label: 'Personas & permissions' },
-              ]}
-            />
+            tab !== 'relationships' && pending > 0 ? (
+              <Link
+                to={`${ROUTES.admin}?tab=relationships`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[12px] font-medium text-amber-800 hover:bg-amber-100"
+              >
+                {pending} suggested link{pending === 1 ? '' : 's'} to review
+              </Link>
+            ) : undefined
           }
         />
         {tab === 'sources' && <SourcesTab />}
-        {tab === 'connections' && platform.forge && <ConnectionsTab />}
+        {tab === 'connections' && <ConnectionsTab />}
         {tab === 'relationships' && <RelationshipsTab />}
         {tab === 'financials' && <FinancialsTab />}
         {tab === 'rules' && <RulesTab />}
         {tab === 'personas' && <PersonasTab />}
+        {tab === 'privacy' && <PrivacyTab />}
       </div>
     </PageFrame>
   )
@@ -122,7 +132,7 @@ function SourcesTab() {
   return (
     <>
       <Grid>
-        {data.map((s) => {
+        {data.filter((s) => s.status !== 'planned').map((s) => {
           const Icon = SOURCE_ICON[s.id] ?? Database
           return (
             <Card key={s.id} className="flex flex-col">
@@ -160,23 +170,6 @@ function SourcesTab() {
                   </span>
                 )}
               </div>
-              <dl className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-                <div className="rounded-lg bg-slate-50 px-2.5 py-2">
-                  <dt className="text-slate-500">Items synced</dt>
-                  <dd className="font-mono text-[13px] text-slate-800">{num(s.itemsSynced)}</dd>
-                </div>
-                <div className="rounded-lg bg-slate-50 px-2.5 py-2">
-                  <dt className="text-slate-500">Scopes</dt>
-                  <dd className="font-mono text-[13px] text-slate-800">{s.scopes.length}</dd>
-                </div>
-              </dl>
-              <div className="mt-3 flex flex-wrap gap-1">
-                {s.scopes.map((sc) => (
-                  <code key={sc} className="rounded-md border border-slate-200 bg-surface px-1.5 py-0.5 font-mono text-[10.5px] text-slate-600">
-                    {sc}
-                  </code>
-                ))}
-              </div>
               {s.status !== 'planned' && (
                 <div className="mt-auto pt-3">
                   <Button size="xs" icon={<RefreshCw size={11} className={syncing ? 'animate-spin' : ''} />} disabled={syncing} onClick={() => sync(s.name)}>
@@ -188,11 +181,7 @@ function SourcesTab() {
           )
         })}
       </Grid>
-      <p className="mt-3 text-[11px] text-slate-400">
-        {platform.forge
-          ? 'Scopes are those this app requests in its Forge manifest. Reads run as you, so you only see what you can see in Jira and Confluence.'
-          : 'Scopes as declared in the Forge manifest (demo). No external calls are made by this build.'}
-      </p>
+      <p className="mt-3 text-[12px] text-slate-400">You only see what you can already see in Jira and Confluence.</p>
     </>
   )
 }
@@ -419,7 +408,10 @@ function FinancialsTab() {
               const owner = getPerson(p.ownerId)
               return (
                 <tr key={p.id} className="border-b border-slate-100 last:border-0">
-                  <td className="px-4 py-2.5 font-medium text-slate-800">{p.name}</td>
+                  <td className="px-4 py-2.5 font-medium text-slate-800">
+                    {p.name}
+                    {p.note && <span className="block text-[11px] font-normal text-slate-500">{p.note}</span>}
+                  </td>
                   <td className="px-3 py-2.5 text-slate-600">{describeNode(p.entityId)?.label}</td>
                   <td className="px-3 py-2.5 capitalize text-slate-600">{p.model}</td>
                   <td className="px-3 py-2.5 text-right font-mono">{p.expectedAnnualRevenue ? usd(p.expectedAnnualRevenue) : '—'}</td>
@@ -451,7 +443,7 @@ function FinancialsTab() {
       </div>
       <Card>
         <CardHeader label="Audit trail" title="Changes to business inputs" />
-        <ul className="divide-y divide-slate-100">
+        <List>
           {data
             .flatMap((p) => p.audit.map((a) => ({ ...a, profile: p.name })))
             .sort((a, b) => b.date.localeCompare(a.date))
@@ -466,7 +458,7 @@ function FinancialsTab() {
                 </span>
               </li>
             ))}
-        </ul>
+        </List>
       </Card>
     </div>
   )

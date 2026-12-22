@@ -82,7 +82,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: 'decisions',
-    label: 'Executive Decisions',
+    label: 'Decisions',
     badge: 'C · watch',
     status: 'watch',
     description:
@@ -94,7 +94,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: 'goals',
-    label: 'Business Goals',
+    label: 'Goals',
     badge: 'A',
     status: 'healthy',
     description:
@@ -106,7 +106,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: 'engine',
-    label: 'AI Intelligence',
+    label: 'ImpactMesh',
     badge: 'AI',
     status: 'healthy',
     description:
@@ -141,7 +141,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: 'jira',
-    label: 'Jira Work Items',
+    label: 'Jira work',
     badge: 'C',
     status: 'attention',
     description:

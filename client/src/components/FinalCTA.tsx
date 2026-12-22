@@ -20,12 +20,10 @@ export function FinalCTA() {
         className="relative mx-auto max-w-3xl text-center"
       >
         <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl md:text-5xl">
-          Turn organizational complexity into{' '}
-          <span className="text-gradient-emerald">business intelligence.</span>
+          Know what is late, <span className="text-gradient-emerald">and what it costs.</span>
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-muted">
-          Discover what your organization can achieve when every decision,
-          dependency, and outcome is connected.
+          Start with the guided example: one late product list, and the fix.
         </p>
         <Link
           to="/dashboard"
@@ -38,7 +36,6 @@ export function FinalCTA() {
 
       <footer className="relative mx-auto mt-24 flex max-w-7xl flex-col items-center justify-between gap-4 border-t border-white/5 pt-8 text-xs text-muted sm:flex-row">
         <p>© {new Date().getFullYear()} ImpactMesh. Demo experience.</p>
-        <p className="font-mono tracking-wide">See · Predict · Drive</p>
       </footer>
     </section>
   )

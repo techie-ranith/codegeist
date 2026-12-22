@@ -2,9 +2,7 @@ import { useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { AlertTriangle, DollarSign, FolderKanban, Target } from 'lucide-react'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
-
-const REVENUE_PER_DAY = 40_000
-const COST_PER_DAY = 12_000
+import { describeNode, simulateNow } from '../services'
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat('en-US', {
@@ -14,18 +12,22 @@ function formatCurrency(value: number): string {
   }).format(value)
 }
 
+/** The demo story's blocked task: "Update sale prices in the online store". */
+const TARGET = 'SALE-5'
+
 export function ImpactSimulator() {
   const [days, setDays] = useState(30)
   const reduced = usePrefersReducedMotion()
 
+  // The same engine as the app, so these figures match the demo.
   const metrics = useMemo(() => {
-    const projectsAffected = days >= 15 ? 4 : days >= 7 ? 2 : days > 0 ? 1 : 0
-    const objectivesAtRisk = days >= 30 ? 2 : days >= 20 ? 1 : 0
+    const r = simulateNow(TARGET, days)
+    const delayed = r.affected.filter((a) => a.depth > 0)
     return {
-      projectsAffected,
-      revenueExposure: days * REVENUE_PER_DAY,
-      costExposure: days * COST_PER_DAY,
-      objectivesAtRisk,
+      projectsAffected: delayed.length,
+      revenueExposure: r.totals.revenue,
+      costExposure: r.totals.cost,
+      objectivesAtRisk: delayed.filter((a) => describeNode(a.id)?.type === 'goal').length,
     }
   }, [days])
 
@@ -33,25 +35,25 @@ export function ImpactSimulator() {
 
   const cards = [
     {
-      label: 'Projects affected',
+      label: 'Things delayed',
       value: String(metrics.projectsAffected),
       icon: FolderKanban,
       accent: 'text-neon',
     },
     {
-      label: 'Revenue exposure',
+      label: 'Sales that come in later',
       value: formatCurrency(metrics.revenueExposure),
       icon: DollarSign,
       accent: 'text-emerald',
     },
     {
-      label: 'Cost exposure',
+      label: 'Extra costs',
       value: formatCurrency(metrics.costExposure),
       icon: AlertTriangle,
       accent: 'text-amber-400',
     },
     {
-      label: 'Strategic objectives at risk',
+      label: 'Goals hit',
       value: String(metrics.objectivesAtRisk),
       icon: Target,
       accent: 'text-rose-400',
@@ -62,14 +64,14 @@ export function ImpactSimulator() {
     <section id="simulator" className="relative px-5 py-24 sm:px-8">
       <div className="mx-auto max-w-5xl">
         <div className="mb-10 text-center">
-          <p className="mb-3 text-xs font-medium tracking-[0.16em] text-emerald uppercase">
+          <p className="mb-3 text-xs font-medium text-emerald">
             Impact Simulator
           </p>
           <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            What happens if a critical project is delayed?
+            What if something is late?
           </h2>
           <p className="mt-3 text-sm text-muted">
-            Adjust the delay and watch cascading business consequences unfold.
+            Drag the slider to see the cost grow.
           </p>
         </div>
 
@@ -82,9 +84,8 @@ export function ImpactSimulator() {
                 htmlFor="delay-slider"
                 className="text-sm font-medium text-white"
               >
-                Project delay
+                If the sale prices go in late
               </label>
-              <p className="mt-1 text-xs text-muted">Drag to simulate 0–60 days</p>
             </div>
             <div className="rounded-full border border-emerald/30 bg-emerald/10 px-4 py-1.5 font-mono text-2xl font-semibold text-neon tabular-nums">
               {days}
@@ -138,8 +139,8 @@ export function ImpactSimulator() {
             })}
           </div>
 
-          <p className="relative rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-center text-[11px] font-medium tracking-[0.12em] text-amber-200/80 uppercase">
-            Simulated Business Impact — Demo Data
+          <p className="relative rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-center text-[11px] font-medium text-amber-200/80">
+            Example figures
           </p>
         </div>
       </div>

@@ -1,12 +1,12 @@
 import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRightLeft, CalendarClock, CircleDot, Play, Sparkles, UserRound } from 'lucide-react'
-import { Avatar, Button, Card, Drawer, ErrorState, IllustrativeNote, Money, Pill, SectionLabel, Skeleton } from '../ui'
+import { Avatar, Button, Card, Drawer, ErrorState, IllustrativeNote, Money, SectionLabel, Skeleton } from '../ui'
 import { FlowGraph, buildFlow } from '../graph/FlowGraph'
 import { toEntity, edgesAmong } from '../shared/impactGraph'
 import { useAsync } from '../../hooks/useAsync'
 import { getIssue, getTeam, personName, siteBaseUrl, simulateNow, type IssueView } from '../../services'
-import { ISSUE_STATUS_LABEL } from '../../data/issues'
+import { IssueStatusPill } from '../shared/IssueRow'
 import { shortDate } from '../../lib/format'
 import { daysTone } from './TicketCard'
 import type { GraphEntity } from '../../data/types'
@@ -92,7 +92,7 @@ function TicketDetail({ issue }: { issue: IssueView }) {
 
       <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-surface p-3.5 text-[12px]">
         <Fact label="Status" icon={CircleDot}>
-          <Pill tone={issue.status === 'blocked' ? 'critical' : issue.status === 'done' ? 'healthy' : 'neutral'}>{ISSUE_STATUS_LABEL[issue.status]}</Pill>
+          <IssueStatusPill status={issue.status} />
           <span className={`ml-2 font-mono text-[11px] ${daysTone(issue.daysInStatus)}`}>{issue.daysInStatus}d</span>
         </Fact>
         <Fact label="Assignee" icon={UserRound}>

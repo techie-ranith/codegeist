@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Bookmark, FilePlus2, Play, RotateCcw, Sparkles } from 'lucide-react'
-import { PageFrame, PageHeader, RightPanel } from '../components/shell/PageFrame'
+import { Bookmark, FilePlus2, Play } from 'lucide-react'
+import { PageFrame, PageHeader } from '../components/shell/PageFrame'
 import {
   AffectedList,
   AiExplanation,
@@ -11,7 +11,7 @@ import {
   SavedScenariosPanel,
   TargetPicker,
 } from '../components/simulator/SimulatorParts'
-import { Button, Card, CardHeader, EmptyState, ErrorState, IllustrativeNote, Modal, Pill, Skeleton, SkeletonCard, Toggle, useToast } from '../components/ui'
+import { Button, Card, EmptyState, ErrorState, Modal, Skeleton, SkeletonCard, useToast } from '../components/ui'
 import { FlowGraph } from '../components/graph/FlowGraph'
 import { simulationFlow } from '../components/shared/impactGraph'
 import { JiraApproveModal } from '../components/shared/JiraApproveModal'
@@ -33,10 +33,10 @@ import { usd } from '../lib/format'
 import { useWrite } from '../hooks/useWrite'
 
 const DEMOS = [
-  { label: 'ERP cutover · 15 days', target: 'e-erp-core', days: 15 },
-  { label: 'E-commerce checkout · 30 days', target: 'e-bill', days: 30 },
-  { label: 'Onboarding · 6 months', target: 'e-onb', days: 180 },
-  { label: 'Auth rewrite · 2 weeks', target: 'e-auth', days: 14 },
+  { label: 'Sale prices late · 30 days', target: 'SALE-5', days: 30 },
+  { label: 'Checkout test late · 1 week', target: 'SALE-6', days: 7 },
+  { label: 'Sale stock late · 5 days', target: 'SALE-10', days: 5 },
+  { label: 'Sale email late · 3 days', target: 'SALE-9', days: 3 },
 ]
 
 export function SimulatorPage() {
@@ -82,8 +82,7 @@ export function SimulatorPage() {
     [result, target, includeAi],
   )
   const explanation = useMemo(() => (result ? explainSimulation(result) : null), [result])
-  const [replay, setReplay] = useState(0)
-  const runId = `${target}-${result?.delayDays}-${includeAi}-${replay}`
+  const runId = `${target}-${result?.delayDays}-${includeAi}`
   const flow = useMemo(() => (result ? simulationFlow(result, { runId }) : null), [result, runId])
 
   const [draft, setDraft] = useState<EvaluatedIntervention | null>(null)
@@ -98,35 +97,30 @@ export function SimulatorPage() {
   )
 
   const label = target ? targetName(target) : ''
-  const step = !target ? 1 : !result ? 2 : 3
 
-  const panel = (
-    <RightPanel
-      label="Context"
-      top={
-        <SavedScenariosPanel
-          scenarios={scenarios}
-          compare={compare}
-          totals={scenarioTotals}
-          onToggleCompare={(id) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id].slice(-2)))}
-          onLoad={(s: SavedScenario) => set({ target: s.targetId, days: String(s.days), ai: s.includeAi ? '1' : '0' })}
-          onDelete={(id) => {
-            deleteScenario(id)
-            setCompare((c) => c.filter((x) => x !== id))
-          }}
-          onCompare={() => setCompareOpen(true)}
-        />
-      }
+  const panel = scenarios.length ? (
+    <SavedScenariosPanel
+      scenarios={scenarios}
+      compare={compare}
+      totals={scenarioTotals}
+      onToggleCompare={(id) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id].slice(-2)))}
+      onLoad={(s: SavedScenario) => set({ target: s.targetId, days: String(s.days), ai: s.includeAi ? '1' : '0' })}
+      onDelete={(id) => {
+        deleteScenario(id)
+        setCompare((c) => c.filter((x) => x !== id))
+      }}
+      onCompare={() => setCompareOpen(true)}
     />
+  ) : (
+    false
   )
 
   return (
     <PageFrame panel={panel}>
       <div className="mx-auto max-w-[1280px] p-6">
         <PageHeader
-          label="Impact Simulator"
-          title="If this slips, what breaks — and what does it cost?"
-          description="Pick a decision, project, dependency or ticket, set a delay, and watch the cascade. Every number is computed deterministically from business inputs."
+          title="What if something is late?"
+          description="Pick a task or decision and a delay. See what it holds up, what it costs and how to fix it."
           actions={
             result && (
               <>
@@ -137,7 +131,7 @@ export function SimulatorPage() {
                     toast({ tone: 'success', title: 'Scenario saved', body: s.name })
                   }}
                 >
-                  Save scenario
+                  Save
                 </Button>
                 <Button
                   icon={<FilePlus2 size={13} />}
@@ -158,11 +152,7 @@ export function SimulatorPage() {
           }
         />
 
-        <Stepper step={step} />
-
-        {/* Step 1 */}
         <Card className="mb-5">
-          <CardHeader label="Step 1" title="Pick a target and a delay" />
           <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
             <div>
               {targets.loading && !targets.data ? (
@@ -173,7 +163,7 @@ export function SimulatorPage() {
                 <TargetPicker targets={targets.data ?? []} value={target} onChange={(id) => set({ target: id })} />
               )}
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-[11px] text-slate-400">Demo scenarios:</span>
+                <span className="mr-1 text-[12px] text-slate-400">Try:</span>
                 {DEMOS.map((d) => (
                   <button
                     key={d.label}
@@ -191,18 +181,10 @@ export function SimulatorPage() {
               </div>
             </div>
             <div>
-              <p className="mb-2 text-[11.5px] font-medium text-slate-600">
-                Delay: <span className="font-mono text-slate-900">{days} days</span>
+              <p className="mb-2 text-[12.5px] font-medium text-slate-600">
+                Late by <span className="text-slate-900">{days} days</span>
               </p>
               <DelayInput value={days} onChange={setDays} />
-              <div className="mt-3">
-                <Toggle
-                  checked={includeAi}
-                  onChange={(v) => set({ ai: v ? '1' : '0' })}
-                  label="Include AI-inferred links"
-                  description="Unconfirmed links are dashed in the graph and lower path confidence."
-                />
-              </div>
             </div>
           </div>
         </Card>
@@ -211,8 +193,8 @@ export function SimulatorPage() {
         {!target ? (
           <EmptyState
             icon={<Play size={18} />}
-            title="Choose what slips"
-            body="Pick a target above or start from a demo scenario to see the cascade, the $ exposure and intervention options."
+            title="Choose what is late"
+            body="Pick something above, or try one of the examples."
           />
         ) : sim.error ? (
           <ErrorState error={sim.error} onRetry={sim.reload} title="Could not run the simulation" />
@@ -223,32 +205,19 @@ export function SimulatorPage() {
           </div>
         ) : (
           <>
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="font-mono text-[11px] font-medium tracking-[0.14em] text-slate-500 uppercase">Step 2 · See the impact</h2>
-              {sim.loading && <span className="text-[11px] text-slate-400">Recalculating…</span>}
-            </div>
+
             <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
               <div className="space-y-4">
                 <Card padded={false} className="overflow-hidden">
-                  <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
-                    <div className="flex items-center gap-2 text-[12.5px]">
-                      <span className="font-semibold text-slate-900">{label}</span>
-                      <Pill tone="critical">+{result.delayDays} days</Pill>
-                    </div>
-                    <div className="flex items-center gap-3 text-[10.5px] text-slate-500">
-                      <Legend color="#F87171" label="Full slip" />
-                      <Legend color="#F59E0B" label="Partly absorbed" />
-                      <Legend color="#cbd5e1" label="Absorbed by slack" />
-                      <Button size="xs" variant="ghost" icon={<RotateCcw size={11} />} onClick={() => setReplay((r) => r + 1)}>
-                        Replay
-                      </Button>
-                    </div>
+                  <div className="border-b border-slate-100 px-4 py-2.5 text-[13px]">
+                    <span className="font-semibold text-slate-900">{label}</span>
+                    <span className="text-slate-500"> late by {result.delayDays} days</span>
                   </div>
                   <div className="h-[460px] bg-canvas">
                     {flow && <FlowGraph nodes={flow.nodes} edges={flow.edges} fitKey={runId} ariaLabel={`Cascade from ${label}`} />}
                   </div>
                 </Card>
-                {explanation && <AiExplanation explanation={explanation} result={result} />}
+                {explanation && <AiExplanation explanation={explanation} />}
               </div>
               <div className="space-y-4">
                 <ExposureCard result={result} />
@@ -256,13 +225,9 @@ export function SimulatorPage() {
               </div>
             </div>
 
-            {/* Step 3 */}
-            <div className="mt-6 mb-2 flex items-center justify-between">
-              <h2 className="font-mono text-[11px] font-medium tracking-[0.14em] text-slate-500 uppercase">Step 3 · Compare interventions</h2>
-              <IllustrativeNote />
-            </div>
+            <h2 className="mt-6 mb-3 text-[15px] font-semibold tracking-tight text-slate-900">Ways to fix it</h2>
             {result.totals.total === 0 ? (
-              <EmptyState icon={<Sparkles size={18} />} title="No exposure to recover" body="This slip has no financial impact, so there is nothing to compare." />
+              <EmptyState title="Nothing to recover" body="This delay has no money impact, so there is nothing to compare." />
             ) : (
               <InterventionCards interventions={interventions} onApprove={(i) => setDraft(i)} />
             )}
@@ -285,41 +250,6 @@ export function SimulatorPage() {
 
       <CompareModal open={compareOpen} onClose={() => setCompareOpen(false)} scenarios={scenarios.filter((s) => compare.includes(s.id))} />
     </PageFrame>
-  )
-}
-
-function Legend({ color, label }: { color: string; label: string }) {
-  return (
-    <span className="hidden items-center gap-1 lg:inline-flex">
-      <span className="h-2 w-2 rotate-45 border" style={{ borderColor: color, background: `${color}22` }} />
-      {label}
-    </span>
-  )
-}
-
-function Stepper({ step }: { step: number }) {
-  const steps = ['Pick a target', 'See the impact', 'Compare interventions']
-  return (
-    <ol className="mb-4 flex items-center gap-2" aria-label="Progress">
-      {steps.map((s, i) => {
-        const n = i + 1
-        const done = step > n || (n === 3 && step === 3)
-        const current = step === n
-        return (
-          <li key={s} className="flex items-center gap-2" aria-current={current ? 'step' : undefined}>
-            <span
-              className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] ${
-                done || current ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-500'
-              }`}
-            >
-              {n}
-            </span>
-            <span className={`text-xs ${done || current ? 'font-medium text-slate-800' : 'text-slate-400'}`}>{s}</span>
-            {n < 3 && <span className="mx-1 h-px w-8 bg-slate-200" />}
-          </li>
-        )
-      })}
-    </ol>
   )
 }
 
@@ -374,7 +304,6 @@ function CompareModal({ open, onClose, scenarios }: { open: boolean; onClose: ()
           {rows[0].r.totals.total >= rows[1].r.totals.total ? rows[0].s.name : rows[1].s.name} is larger)
         </p>
       )}
-      <IllustrativeNote className="mt-3" />
     </Modal>
   )
 }

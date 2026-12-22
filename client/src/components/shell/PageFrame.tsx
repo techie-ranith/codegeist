@@ -1,51 +1,22 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronRight, Eye, EyeOff, PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { MAP_STOPS } from '../../guide/story'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { ContextPanel } from '../IntelligenceMap/ContextPanel'
 import { SystemTree } from '../IntelligenceMap/SystemTree'
 import { ROUTES } from '../../routes'
+import { Chip } from '../ui'
 import type { Insight } from '../../data/types'
-import { StartGuideButton } from '../../guide/GuidePanel'
 import { useAppState } from '../../state/AppState'
 
-/** Segmented sub-nav for the module dashboards. */
-export function DashboardsSubNav() {
-  const { pathname } = useLocation()
-  const items = [
-    { label: 'Impact map', to: ROUTES.map, active: pathname === ROUTES.map },
-    { label: 'Dependencies', to: ROUTES.missionControl, active: pathname.startsWith(ROUTES.missionControl) },
-    { label: 'Decisions', to: ROUTES.decisions, active: pathname.startsWith(ROUTES.decisions) },
-    { label: 'Value chain', to: ROUTES.impactChain, active: pathname.startsWith(ROUTES.impactChain) },
-  ]
-  return (
-    <div className="flex h-11 shrink-0 items-center gap-3 border-b border-slate-200/90 bg-surface/70 px-4">
-      <nav aria-label="Dashboards" className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 p-0.5">
-        {items.map((i) => (
-          <NavLink
-            key={i.to}
-            to={i.to}
-            aria-current={i.active ? 'page' : undefined}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-              i.active ? 'bg-surface text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            {i.label}
-          </NavLink>
-        ))}
-      </nav>
-      {pathname === ROUTES.map && <ExampleFlowStrip />}
-    </div>
-  )
-}
-
 /** The guided example as a clickable route above the Impact Map. */
-function ExampleFlowStrip() {
+export function ExampleFlowStrip() {
   const { guideStep, setGuideStep, storyOverlay, setStoryOverlay } = useAppState()
   const navigate = useNavigate()
+  if (guideStep === null) return null
   return (
-    <div className="ml-auto hidden min-w-0 items-center gap-2 md:flex">
+    <div className="hidden min-w-0 items-center gap-2 md:flex">
       <span className="shrink-0 text-[11px] font-medium text-slate-500">Example flow:</span>
       <ol className="flex min-w-0 items-center gap-0.5 overflow-x-auto" aria-label="Example flow on the map">
         {MAP_STOPS.map((s, i) => {
@@ -78,17 +49,16 @@ function ExampleFlowStrip() {
           )
         })}
       </ol>
-      <button
-        type="button"
+      <Chip
+        size="sm"
         onClick={() => setStoryOverlay(!storyOverlay)}
         aria-pressed={storyOverlay}
         title={storyOverlay ? 'Hide the example on the map' : 'Show the example on the map'}
-        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-surface px-2 py-1 text-[11px] text-slate-500 hover:text-slate-800"
+        icon={storyOverlay ? <EyeOff size={11} /> : <Eye size={11} />}
+        className="shrink-0 text-slate-500"
       >
-        {storyOverlay ? <EyeOff size={11} /> : <Eye size={11} />}
         {storyOverlay ? 'Hide on map' : 'Show on map'}
-      </button>
-      {guideStep === null && <StartGuideButton label="Start tour" />}
+      </Chip>
     </div>
   )
 }
@@ -129,14 +99,12 @@ export function RightPanel({
 export function PageFrame({
   children,
   panel,
-  subnav,
   fullBleed,
   mainClassName = '',
 }: {
   children: ReactNode
   /** Panel content; `false` hides the panel entirely. Defaults to <RightPanel/>. */
   panel?: ReactNode | false
-  subnav?: boolean
   fullBleed?: boolean
   mainClassName?: string
 }) {
@@ -148,12 +116,12 @@ export function PageFrame({
     if (narrow) setOpen(false)
   }, [pathname, narrow])
 
-  const showPanel = panel !== false
-  const content = panel === undefined ? <RightPanel /> : panel
+  // The side panel only appears when a page has something specific to put in it.
+  const showPanel = panel !== false && panel !== undefined
+  const content = panel
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {subnav && <DashboardsSubNav />}
       <div className="relative flex min-h-0 flex-1">
         <main
           id="main"
@@ -193,24 +161,31 @@ export function PageFrame({
   )
 }
 
+/**
+ * Set by a page that holds other pages under its own heading (Analysis): their
+ * headers then step down a level, so there is one h1 per screen.
+ */
+export const NestedPage = createContext(false)
+
 /** Standard page header used inside PageFrame. */
 export function PageHeader({
-  label,
   title,
   description,
   actions,
 }: {
+  /** Accepted for compatibility; small eyebrow labels are no longer shown. */
   label?: string
   title: ReactNode
   description?: ReactNode
   actions?: ReactNode
 }) {
+  const nested = useContext(NestedPage)
+  const Heading = nested ? 'h2' : 'h1'
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-4 pr-10">
       <div className="min-w-0">
-        {label && <p className="font-mono text-[11px] font-medium tracking-[0.14em] text-slate-500 uppercase">{label}</p>}
-        <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-slate-900">{title}</h1>
-        {description && <p className="mt-1 max-w-3xl text-[13px] text-slate-500">{description}</p>}
+        <Heading className={`font-semibold tracking-tight text-slate-900 ${nested ? 'text-[18px]' : 'text-[26px]'}`}>{title}</Heading>
+        {description && <p className="mt-1 max-w-2xl text-[13px] text-slate-500">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

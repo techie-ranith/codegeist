@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { Sparkles } from 'lucide-react'
 import type { Grade, Health } from '../../data/types'
 
 export type Tone = 'critical' | 'watch' | 'minor' | 'healthy' | 'info' | 'neutral' | 'ai' | 'violet'
@@ -91,36 +90,17 @@ export function StatusBadge({
   )
 }
 
-const GRADE_COLOR: Record<Grade, string> = {
-  A: '#10B981',
-  B: '#F59E0B',
-  C: '#F87171',
-  AI: '#10B981',
-}
-
-/** Tiny outline pill shown after a title: A / B / C / AI, or "C · watch". */
-export function GradePill({ grade, note }: { grade: Grade; note?: string }) {
-  const color = GRADE_COLOR[grade]
-  return (
-    <span
-      className="inline-flex shrink-0 items-center rounded-full px-1.5 py-[2px] font-mono text-[10px] leading-none font-semibold"
-      style={{
-        color,
-        border: `1px solid ${color}`,
-        background: grade === 'AI' ? 'rgba(16,185,129,0.1)' : 'var(--im-surface)',
-        boxShadow: '0 1px 2px rgba(15,23,42,0.06)',
-      }}
-      aria-label={`Health grade ${grade}${note ? `, ${note}` : ''}`}
-    >
-      {grade}
-      {note ? ` · ${note}` : ''}
-    </span>
-  )
+/**
+ * Letter grades (A / B / C · watch) repeated the health colour in a code nobody had
+ * to learn, so they are no longer shown. Kept so existing call sites compile.
+ */
+export function GradePill(_props: { grade: Grade; note?: string }) {
+  return null
 }
 
 export function AiTag({ label = 'AI-inferred', className = '' }: { label?: string; className?: string }) {
   return (
-    <Pill tone="ai" icon={<Sparkles size={10} strokeWidth={1.75} />} className={className}>
+    <Pill tone="ai" className={className}>
       {label}
     </Pill>
   )

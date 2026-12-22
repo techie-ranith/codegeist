@@ -49,11 +49,13 @@ export function OrgMapWorkspace({ variant = 'embedded' }: OrgMapWorkspaceProps) 
   // `?node=` lets other screens (e.g. the guided example) open the map with a tile selected.
   const [params] = useSearchParams()
   const nodeParam = params.get('node')
-  const [selected, setSelected] = useState<string>(nodeParam && getNode(nodeParam) ? nodeParam : 'projects')
+  const [selected, setSelected] = useState<string>(nodeParam && getNode(nodeParam) ? nodeParam : variant === 'fullscreen' ? '' : 'projects')
   useEffect(() => {
     if (nodeParam && getNode(nodeParam)) setSelected(nodeParam)
   }, [nodeParam])
-  const { storyOverlay, guideStep, setGuideStep } = useAppState()
+  const { storyOverlay: overlayPref, guideStep, setGuideStep } = useAppState()
+  // The numbered example only appears while the guided example is running.
+  const storyOverlay = overlayPref && guideStep !== null
   const [hovered, setHovered] = useState<string | null>(null)
   const [panelOpen, setPanelOpen] = useState(true)
 
@@ -108,7 +110,7 @@ export function OrgMapWorkspace({ variant = 'embedded' }: OrgMapWorkspaceProps) 
             type="button"
             className="ml-1 hidden items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 sm:inline-flex"
           >
-            The Company
+            The Online Shop
             <ChevronDown size={12} />
           </button>
         </div>
@@ -221,6 +223,7 @@ export function OrgMapWorkspace({ variant = 'embedded' }: OrgMapWorkspaceProps) 
 
           <button
             type="button"
+            hidden={fullscreen}
             className="absolute right-3 bottom-3 z-40 rounded-full bg-surface px-3 py-2 text-xs font-medium text-slate-700 shadow-md lg:hidden"
             onClick={() => setPanelOpen((v) => !v)}
           >
@@ -228,7 +231,8 @@ export function OrgMapWorkspace({ variant = 'embedded' }: OrgMapWorkspaceProps) 
           </button>
         </div>
 
-        {/* Right panels */}
+        {/* Right panels (the landing-page preview only; the app's map stays uncluttered) */}
+        {!fullscreen && (
         <aside
           className={`flex w-full shrink-0 flex-col border-l border-slate-200/90 bg-canvas-subtle lg:w-[320px] ${
             panelOpen ? 'flex' : 'hidden lg:flex'
@@ -250,6 +254,7 @@ export function OrgMapWorkspace({ variant = 'embedded' }: OrgMapWorkspaceProps) 
             <SystemTree selectedNodeId={selected} />
           </div>
         </aside>
+        )}
       </div>
     </div>
   )

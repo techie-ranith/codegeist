@@ -1,14 +1,13 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Filter, Sparkles, X } from 'lucide-react'
-import { PageFrame, PageHeader, RightPanel } from '../components/shell/PageFrame'
-import { Avatar, Card, EmptyState, ErrorState, IllustrativeNote, Money, Pill, Segmented, SkeletonCard, Toggle } from '../components/ui'
-import { TicketCard, daysTone } from '../components/boards/TicketCard'
+import { X } from 'lucide-react'
+import { PageFrame, PageHeader } from '../components/shell/PageFrame'
+import { Avatar, Card, EmptyState, ErrorState, Pill, Segmented, SkeletonCard, Toggle } from '../components/ui'
+import { TicketCard } from '../components/boards/TicketCard'
 import { TicketDrawer } from '../components/boards/TicketDrawer'
 import { Timeline } from '../components/boards/Timeline'
 import { useAsync } from '../hooks/useAsync'
 import { getIssues, listTeams, type IssueView } from '../services'
-import { INITIATIVES } from '../data/org'
 import { ISSUE_STATUS_LABEL } from '../data/issues'
 import type { IssueStatus } from '../data/types'
 import { useAppState } from '../state/AppState'
@@ -59,28 +58,18 @@ export function BoardsPage() {
   const blockedCount = filtered.filter((i) => i.status === 'blocked').length
 
   return (
-    <PageFrame panel={<RightPanel selectedNodeId="jira" />}>
+    <PageFrame>
       <div className="mx-auto max-w-[1280px] p-6">
         <PageHeader
-          label="Boards"
-          title="Execution view of Jira work"
-          description={
-            <>
-              {filtered.length} tickets · {blockedCount} blocked
-              {personaConfig.teamId && team === personaConfig.teamId && (
-                <Pill tone="healthy" className="ml-2">
-                  Showing your team
-                </Pill>
-              )}
-            </>
-          }
+          title="Work"
+          description={`${filtered.length} tasks from Jira · ${blockedCount} blocked`}
           actions={
             <Segmented<View>
               label="Board view"
               value={view}
               onChange={(v) => set({ view: v === 'kanban' ? null : v })}
               options={[
-                { value: 'kanban', label: 'Kanban' },
+                { value: 'kanban', label: 'Board' },
                 { value: 'list', label: 'List' },
                 { value: 'timeline', label: 'Timeline' },
               ]}
@@ -88,26 +77,19 @@ export function BoardsPage() {
           }
         />
 
-        <Card padded={false} className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-            <Filter size={12} /> Filters
-          </span>
-          <Select label="Initiative" value={initiative} onChange={(v) => set({ initiative: v })} options={[['all', 'All initiatives'], ...INITIATIVES.map((i) => [i.id, i.title] as [string, string])]} />
+        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
           <Select label="Team" value={team} onChange={(v) => set({ team: v })} options={[['all', 'All teams'], ...listTeams().map((t) => [t.id, t.name] as [string, string])]} />
-          <Select label="Status" value={status} onChange={(v) => set({ status: v })} options={[['all', 'All statuses'], ...COLUMNS.map((s) => [s, ISSUE_STATUS_LABEL[s]] as [string, string])]} />
           <Toggle checked={onlyBlocked} onChange={(v) => set({ blocked: v ? '1' : null })} label="Only blocked" />
-          <Toggle checked={onlyCritical} onChange={(v) => set({ critical: v ? '1' : null })} label="Only critical path" />
-          <Toggle checked={onlyAi} onChange={(v) => set({ ai: v ? '1' : null })} label="AI-flagged" />
           {activeFilters > 0 && (
             <button
               type="button"
               onClick={() => setParams(new URLSearchParams(openKey ? { issue: openKey, team: 'all' } : { team: 'all' }), { replace: true })}
               className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-800"
             >
-              <X size={11} /> Clear {activeFilters}
+              <X size={11} /> Clear filters
             </button>
           )}
-        </Card>
+        </div>
 
         {loading && !data ? (
           <div className="grid grid-cols-4 gap-3">
@@ -130,7 +112,7 @@ export function BoardsPage() {
                       <span className={`h-2 w-2 rounded-full ${col === 'blocked' ? 'bg-rose-400' : col === 'done' ? 'bg-emerald-400' : col === 'in_progress' ? 'bg-blue-400' : 'bg-slate-300'}`} />
                       {ISSUE_STATUS_LABEL[col]}
                     </span>
-                    <span className="font-mono text-[11px] font-normal text-slate-400">{list.length}</span>
+                    <span className="text-[11px] font-normal text-slate-400">{list.length}</span>
                   </h2>
                   <div className="space-y-2">
                     {list.map((i) => (
@@ -147,7 +129,6 @@ export function BoardsPage() {
         ) : (
           <Timeline issues={filtered} onOpen={(k) => set({ issue: k })} />
         )}
-        <IllustrativeNote className="mt-3" />
       </div>
       <TicketDrawer issueKey={openKey} onClose={() => set({ issue: null })} />
     </PageFrame>
@@ -177,18 +158,14 @@ function Select({ label, value, onChange, options }: { label: string; value: str
 function IssueTable({ issues, onOpen }: { issues: IssueView[]; onOpen: (k: string) => void }) {
   return (
     <Card padded={false} className="overflow-x-auto">
-      <table className="w-full min-w-[980px] text-left text-[12.5px]">
+      <table className="w-full min-w-[640px] text-left text-[12.5px]">
         <thead>
           <tr className="border-b border-slate-100 text-[11px] text-slate-500">
             <th className="px-4 py-2.5 font-medium">Key</th>
             <th className="px-3 py-2.5 font-medium">Title</th>
             <th className="px-3 py-2.5 font-medium">Status</th>
             <th className="px-3 py-2.5 font-medium">Assignee</th>
-            <th className="px-3 py-2.5 font-medium">Epic</th>
-            <th className="px-3 py-2.5 font-medium">Due</th>
-            <th className="px-3 py-2.5 text-right font-medium">In status</th>
-            <th className="px-3 py-2.5 font-medium">Decision</th>
-            <th className="px-4 py-2.5 text-right font-medium">$ / day</th>
+            <th className="px-4 py-2.5 font-medium">Due</th>
           </tr>
         </thead>
         <tbody>
@@ -204,8 +181,7 @@ function IssueTable({ issues, onOpen }: { issues: IssueView[]; onOpen: (k: strin
               <td className="px-3 py-2.5">
                 <span className="inline-flex items-center gap-1.5 text-slate-800">
                   {i.title}
-                  {i.aiFlagged && <Sparkles size={11} className="text-emerald-500" aria-label="AI-flagged" />}
-                  {i.critical && i.status !== 'done' && <Pill tone="critical">Critical</Pill>}
+
                 </span>
               </td>
               <td className="px-3 py-2.5">
@@ -217,17 +193,7 @@ function IssueTable({ issues, onOpen }: { issues: IssueView[]; onOpen: (k: strin
                   {i.assignee?.name ?? <span className="text-rose-500">Unassigned</span>}
                 </span>
               </td>
-              <td className="px-3 py-2.5 text-slate-600">{i.epic.title}</td>
-              <td className="px-3 py-2.5 font-mono text-[11px] text-slate-600">{shortDate(i.dueDate)}</td>
-              <td className={`px-3 py-2.5 text-right font-mono text-[11px] ${daysTone(i.daysInStatus)}`}>{i.daysInStatus}d</td>
-              <td className="px-3 py-2.5">{i.decision ? <Pill tone="violet">{i.decision.key}</Pill> : <span className="text-slate-300">—</span>}</td>
-              <td className="px-4 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
-                {i.status !== 'done' && i.perDay.totals.total > 0 ? (
-                  <Money value={i.perDay.totals.total} calculations={i.perDay.calculations} short size="sm" />
-                ) : (
-                  <span className="text-slate-300">—</span>
-                )}
-              </td>
+              <td className="px-4 py-2.5 text-[12px] text-slate-600">{shortDate(i.dueDate)}</td>
             </tr>
           ))}
         </tbody>

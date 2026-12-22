@@ -91,8 +91,8 @@ function ForgePlatform({ children }: { children: ReactNode }) {
     async (fresh = false) => {
       if (!booted) return
       const b = await loadBridge()
-      const snapshot = await b.refresh(booted.context, fresh)
-      setBooted((cur) => (cur ? { ...cur, scenarios: snapshot.scenarios } : cur))
+      const { context, snapshot } = await b.refresh(fresh)
+      setBooted((cur) => (cur ? { ...cur, context, scenarios: snapshot.scenarios } : cur))
     },
     [booted],
   )

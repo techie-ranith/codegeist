@@ -1,57 +1,62 @@
 import { describe, expect, it } from 'vitest'
 import { BRIEF_SLIP_DAYS, briefNow, deferredSummaryNow, kpisNow } from './index'
 
-describe('executive brief (demo workspace)', () => {
-  const brief = briefNow('elena')
+describe('executive brief (New Year Sale demo)', () => {
+  const brief = briefNow('nina')
 
   it('value at risk is the same figure as the Home KPI', () => {
     const kpi = kpisNow().find((k) => k.id === 'value-at-risk')!
     expect(brief.valueAtRisk.total).toBe(kpi.value)
-    expect(brief.valueAtRisk.total).toBe(3429292)
+    // $67,200 deferred by DEC-01 + $306,000 for a 30-day slip of SALE-5.
+    expect(brief.valueAtRisk.total).toBe(373200)
     expect(brief.valueAtRisk.calculations.length).toBeGreaterThan(0)
   })
 
   it('stalled decisions match DecisionOS', () => {
     const d = deferredSummaryNow()
     expect(brief.stalled).toEqual({ count: d.count, total: d.total, threshold: d.threshold })
-    expect(brief.stalled.total).toBe(2100000)
+    expect(brief.stalled).toMatchObject({ count: 1, total: 67200 })
   })
 
-  it('the top risk is the blocked auth epic, traced back to the stalled identity decision', () => {
-    expect(brief.topRisk?.targetId).toBe('e-auth')
-    expect(brief.topRisk?.value).toBe(1329292)
-    expect(brief.topRisk?.waitingOn?.key).toBe('DEC-07')
+  it('the top risk is SALE-5, traced back to the stalled discount decision', () => {
+    expect(brief.topRisk?.targetId).toBe('SALE-5')
+    expect(brief.topRisk?.value).toBe(306000)
+    expect(brief.topRisk?.ownerName).toBe('Dinesh Perera')
+    expect(brief.topRisk?.waitingOn?.key).toBe('DEC-01')
     expect(brief.headline).toBe(
-      '$3.4M of planned value is at risk. The biggest single cause is Auth Session Rewrite (PLAT-100). ' +
-        'It is blocked on the critical path, and a 30-day slip would cost $1.3M. ' +
-        'It is waiting on DEC-07 “Consolidate on a single identity provider”, which has had no update in 26 days.',
+      '$373K of planned value is at risk. The biggest single cause is Update sale prices in the online store (SALE-5). ' +
+        'It is blocked on the critical path, and a 30-day slip would cost $306K. ' +
+        'It is waiting on DEC-01 “Give 20% off in the New Year Sale”, which has had no update in 21 days.',
     )
   })
 
-  it('recommends escalating the decision, with a Jira draft ready to approve', () => {
+  it('recommends asking Leo for the sale product list, with a Jira draft ready to approve', () => {
     const r = brief.recommendation!
     expect(r.id).toBe('escalate')
+    expect(r.title).toBe('Escalate DEC-01 to Leo Martin')
+    expect(r.description).toMatch(/Ask Leo to send it, with a reply due within 2 days/)
     expect(r.recommended).toBe(true)
     expect(r.slipDays).toBe(BRIEF_SLIP_DAYS)
     expect(r.daysRecovered).toBe(20)
-    expect(r.avoided.result).toBe(1061195)
+    expect(r.avoided.result).toBe(204000)
     expect(r.cost.result).toBe(0)
-    expect(r.jira.summary).toContain('DEC-07')
+    expect(r.jira).toMatchObject({ project: 'SALE', assigneeId: 'leo' })
+    expect(r.jira.summary).toContain('DEC-01')
   })
 
   it('lists goals as plain-language traffic lights', () => {
     expect(brief.goals.map((g) => [g.title, g.health])).toEqual([
-      ['Cut operating cost 20%', 'watch'],
-      ['Grow digital revenue $5M', 'attention'],
-      ['Launch new onboarding experience', 'watch'],
+      ['Start the New Year Sale on 1 Jan 2027', 'attention'],
+      ['Earn $300,000 in extra sales in January', 'watch'],
+      ['Have sale stock ready by 30 Dec 2026', 'healthy'],
     ])
-    expect(brief.goalsOnTrack).toBe(0)
+    expect(brief.goalsOnTrack).toBe(1)
     expect(brief.goals.every((g) => g.status.length > 0)).toBe(true)
   })
 
   it('shows only the decisions escalated to the viewer', () => {
-    expect(brief.awaitingYou.map((d) => d.key)).toEqual(['DEC-09', 'DEC-14'])
-    expect(briefNow('nina').awaitingYou).toEqual([])
+    expect(briefNow('grace').awaitingYou.map((d) => d.key)).toEqual(['DEC-01'])
+    expect(brief.awaitingYou).toEqual([])
     expect(briefNow().awaitingYou).toEqual([])
   })
 })

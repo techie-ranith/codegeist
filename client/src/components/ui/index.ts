@@ -6,6 +6,8 @@ export { Drawer, Modal } from './Overlay'
 export { ToastProvider, useToast } from './Toast'
 export { EmptyState, ErrorState, Skeleton, SkeletonCard, PageSkeleton } from './States'
 export { Sparkline } from './Sparkline'
+export { List, ListRow, DefinitionList, DefinitionRow } from './List'
+export { Chip } from './Chip'
 export {
   Button,
   IconButton,

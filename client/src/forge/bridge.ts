@@ -41,6 +41,8 @@ export type AppContext = {
   clock: 'frozen' | 'live'
   seedVersion: number
   live: { at: string; issues: number; decisions: number } | null
+  /** Live mode is on but its read failed: the workspace is demo data, and this says why. */
+  liveError: string | null
   reportSpaceKey: string
   reportUnderParent: boolean
 }
@@ -99,11 +101,14 @@ export async function boot(): Promise<{ context: AppContext; snapshot: Snapshot;
   return { context, snapshot, mount: { type: ext.type ?? 'unknown', issueKey: ext.issue?.key } }
 }
 
-/** Re-pulls the workspace (bypassing the live cache when `fresh`). */
-export async function refresh(context: AppContext, fresh = false): Promise<Snapshot> {
-  const snapshot = await call<Snapshot>('snapshot.get', { fresh })
+/**
+ * Re-pulls the workspace (bypassing the live cache when `fresh`), with the context:
+ * a settings change can switch the mode, and the live read can start or stop failing.
+ */
+export async function refresh(fresh = false): Promise<{ context: AppContext; snapshot: Snapshot }> {
+  const { context, snapshot } = await call<{ context: AppContext; snapshot: Snapshot }>('boot', { fresh })
   apply(context, snapshot)
-  return snapshot
+  return { context, snapshot }
 }
 
 /** Opens a URL outside the app iframe. The Forge sandbox blocks `target="_blank"`. */

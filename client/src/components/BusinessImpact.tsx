@@ -10,20 +10,20 @@ type Card = {
 
 const CARDS: Card[] = [
   {
-    title: 'Dependency Intelligence',
+    title: 'What is waiting on what',
     description:
-      'Discover hidden relationships between teams, decisions, and projects.',
+      'See which tasks hold up others, even across teams.',
     icon: Network,
   },
   {
-    title: 'Decision Execution',
+    title: 'Decisions that stalled',
     description:
-      'Track whether strategic decisions are translated into real execution.',
+      'Spot approved decisions nobody has acted on.',
     icon: GitBranch,
   },
   {
-    title: 'Financial Impact',
-    description: 'Understand how delays and risks affect business value.',
+    title: 'What a delay costs',
+    description: 'Put a dollar figure on each late day, from your own numbers.',
     icon: TrendingUp,
   },
 ]
@@ -35,17 +35,14 @@ export function BusinessImpact() {
     <section id="impact" className="relative px-5 py-24 sm:px-8">
       <div className="mx-auto max-w-7xl">
         <div className="mx-auto mb-14 max-w-2xl text-center">
-          <p className="mb-3 text-xs font-medium tracking-[0.16em] text-emerald uppercase">
+          <p className="mb-3 text-xs font-medium text-emerald">
             Business Impact
           </p>
           <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            From organizational complexity to{' '}
-            <span className="text-gradient-emerald">measurable outcomes</span>
+            Three questions, <span className="text-gradient-emerald">answered</span>
           </h2>
           <p className="mt-4 text-muted">
-            ImpactMesh transforms disconnected enterprise work into a living
-            intelligence network — revealing the business consequences of
-            decisions before they become costly failures.
+            What is waiting on what? Which decisions have stalled? What does a delay cost?
           </p>
         </div>
 

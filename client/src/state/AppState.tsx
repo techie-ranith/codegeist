@@ -16,8 +16,6 @@ type AppState = {
   persona: Persona
   personaConfig: PersonaConfig
   setPersona: (p: Persona) => void
-  paletteOpen: boolean
-  setPaletteOpen: (v: boolean) => void
   scenarios: SavedScenario[]
   saveScenario: (s: Omit<SavedScenario, 'id' | 'savedAt'>) => SavedScenario
   deleteScenario: (id: string) => void
@@ -58,8 +56,8 @@ function write(key: string, value: unknown) {
 }
 
 const DEFAULT_SCENARIOS: SavedScenario[] = [
-  { id: 'sc-erp', name: 'ERP cutover · 15 days', targetId: 'e-erp-core', days: 15, includeAi: true, savedAt: '2026-11-02' },
-  { id: 'sc-auth', name: 'Auth rewrite · 2 weeks', targetId: 'e-auth', days: 14, includeAi: true, savedAt: '2026-11-05' },
+  { id: 'sc-sale-prices', name: 'Sale prices late · 30 days', targetId: 'SALE-5', days: 30, includeAi: true, savedAt: '2026-12-21' },
+  { id: 'sc-checkout', name: 'Checkout test late · 1 week', targetId: 'SALE-6', days: 7, includeAi: true, savedAt: '2026-12-20' },
 ]
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
@@ -71,9 +69,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const p = read<string>('im.persona', fallback)
     return p in PERSONAS ? (p as Persona) : fallback
   })
-  const [paletteOpen, setPaletteOpen] = useState(false)
   // Forge: scenarios are per-user server data, loaded with the workspace. Web: local storage.
-  const [scenarios, setScenarios] = useState<SavedScenario[]>(() => platform.scenarios ?? read('im.scenarios', DEFAULT_SCENARIOS))
+  const [scenarios, setScenarios] = useState<SavedScenario[]>(() => platform.scenarios ?? read('im.scenarios.v2', DEFAULT_SCENARIOS))
 
   const setPersona = useCallback((p: Persona) => {
     setPersonaState(p)
@@ -81,7 +78,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    if (!platform.forge) write('im.scenarios', scenarios)
+    if (!platform.forge) write('im.scenarios.v2', scenarios)
   }, [scenarios, platform.forge])
 
   /** Applies locally at once; in Forge, persists and adopts the server's list (or rolls back). */
@@ -133,10 +130,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     write('im.guide.step', step)
   }, [])
 
-  const [railExpanded, setRailExpandedState] = useState(() => read<boolean>('im.rail.expanded.v2', false))
+  // v3: the sidebar now opens expanded, with labels and the Admin sections.
+  const [railExpanded, setRailExpandedState] = useState(() => read<boolean>('im.rail.expanded.v3', true))
   const setRailExpanded = useCallback((v: boolean) => {
     setRailExpandedState(v)
-    write('im.rail.expanded.v2', v)
+    write('im.rail.expanded.v3', v)
   }, [])
 
   const [theme, setThemeState] = useState<Theme>(() => (read<string>('im.theme', 'light') === 'dark' ? 'dark' : 'light'))
@@ -160,8 +158,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       persona,
       personaConfig: PERSONAS[persona],
       setPersona,
-      paletteOpen,
-      setPaletteOpen,
       scenarios,
       saveScenario,
       deleteScenario,
@@ -179,7 +175,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [
       persona,
       setPersona,
-      paletteOpen,
       scenarios,
       saveScenario,
       deleteScenario,

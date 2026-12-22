@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Layer, Rectangle, ResponsiveContainer, Sankey, Tooltip } from 'recharts'
-import { Lock } from 'lucide-react'
 import { PageFrame, PageHeader } from '../../components/shell/PageFrame'
 import {
   Avatar,
@@ -10,13 +9,11 @@ import {
   ErrorState,
   FormulaPopover,
   HEALTH_HEX,
-  IllustrativeNote,
   Money,
   Pill,
   Segmented,
   SkeletonCard,
-  useToast,
-} from '../../components/ui'
+  useToast } from '../../components/ui'
 import { useAsync } from '../../hooks/useAsync'
 import {
   PROFILE_FIELD_LABEL,
@@ -99,24 +96,23 @@ export function ImpactChainPage() {
   const forInitiative = (profiles.data ?? []).filter((p) => p.initiativeId === initiativeId)
 
   return (
-    <PageFrame subnav>
+    <PageFrame>
       <div className="mx-auto max-w-[1240px] p-6">
         <PageHeader
-          label="ImpactChain"
-          title="Strategy → initiatives → work → value"
-          description="Trace each goal to the work that delivers it. Ribbon width is the slip exposure computed from explicit business inputs; colour is health."
+          title="Value chain"
+          description="How each goal connects to the work behind it, and what it costs if that work is late."
           actions={
             <div className="flex items-center gap-2">
-              <span className="text-[11px] text-slate-500">Slip horizon</span>
+              <span className="text-[12px] text-slate-500">If everything is late by</span>
               <Segmented
                 size="xs"
                 label="Slip horizon"
                 value={horizon}
                 onChange={setHorizon}
                 options={[
-                  { value: '15', label: '15d' },
-                  { value: '30', label: '30d' },
-                  { value: '60', label: '60d' },
+                  { value: '15', label: '15 days' },
+                  { value: '30', label: '30 days' },
+                  { value: '60', label: '60 days' },
                 ]}
               />
             </div>
@@ -126,27 +122,25 @@ export function ImpactChainPage() {
         <div className="mb-5 grid gap-3 md:grid-cols-3">
           {(
             [
-              ['Revenue timing exposure', summary.totals.revenue, 'revenue', 'Revenue that arrives later if each value line slips'],
-              ['Cost exposure', summary.totals.cost, 'cost', 'Run-cost incurred while delivery is late'],
-              ['Delayed benefits', summary.totals.benefit, 'benefit', 'Benefits postponed by the slip'],
+              ['Sales that come in later', summary.totals.revenue, 'revenue'],
+              ['Extra costs', summary.totals.cost, 'cost'],
+              ['Benefits that come later', summary.totals.benefit, 'benefit'],
             ] as const
-          ).map(([label, value, cat, hint]) => (
-            <Card key={label}>
-              <p className="text-[11.5px] font-medium text-slate-500">{label}</p>
-              <div className="mt-1.5">
-                <Money value={value} calculations={summary.calcs.filter((c) => c.category === cat)} size="xl" />
-              </div>
-              <p className="mt-1 text-[11px] text-slate-400">
-                {hint} · {days}-day slip of every value line
-              </p>
-            </Card>
-          ))}
+          )
+            .filter(([, value]) => value > 0)
+            .map(([label, value, cat]) => (
+              <Card key={label}>
+                <p className="text-[12.5px] font-medium text-slate-500">{label}</p>
+                <div className="mt-1.5">
+                  <Money value={value} calculations={summary.calcs.filter((c) => c.category === cat)} size="xl" />
+                </div>
+              </Card>
+            ))}
         </div>
 
         <Card className="mb-5">
           <CardHeader
-            label="Value chain"
-            title="Goal → Initiative → Epic → Tickets"
+            title="From goals to tasks"
             actions={
               <>
                 <FormulaPopover
@@ -164,7 +158,6 @@ export function ImpactChainPage() {
                   })}
                   note="Each epic's ribbon is its own cascade exposure; initiative and goal widths are sums, so overlapping paths are counted once per epic."
                 />
-                <IllustrativeNote />
               </>
             }
           />
@@ -196,7 +189,7 @@ export function ImpactChainPage() {
         <Card>
           <CardHeader
             label="Business inputs"
-            title="Financial inputs per initiative"
+            title="Money inputs"
             actions={
               <Segmented
                 size="xs"
@@ -207,9 +200,7 @@ export function ImpactChainPage() {
               />
             }
           />
-          <p className="mb-3 inline-flex items-center gap-1.5 text-[11.5px] text-slate-500">
-            <Lock size={12} /> Explicit business inputs owned by people. AI never edits these; every $ figure is computed from them.
-          </p>
+          <p className="mb-3 text-[12px] text-slate-500">Every dollar figure in the app is worked out from these numbers.</p>
           {profiles.loading && !profiles.data ? (
             <SkeletonCard lines={4} />
           ) : profiles.error ? (
@@ -247,6 +238,7 @@ function ProfileEditor({ profile }: { profile: FinancialProfile }) {
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-[13px] font-semibold text-slate-900">{profile.name}</p>
+          {profile.note && <p className="text-[11px] text-slate-500">{profile.note}</p>}
           <p className="text-[11px] text-slate-500">
             Model: <span className="capitalize">{profile.model}</span> ·{' '}
             <Link to="/admin?tab=financials" className="text-emerald-600 hover:underline">

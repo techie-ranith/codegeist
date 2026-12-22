@@ -1,6 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Info } from 'lucide-react'
 import type { TeamId } from '../../data/types'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'subtle'
@@ -177,13 +176,9 @@ export function Segmented<T extends string>({
   )
 }
 
-export function IllustrativeNote({ className = '' }: { className?: string }) {
-  return (
-    <span className={`inline-flex items-center gap-1 text-[11px] text-slate-400 ${className}`}>
-      <Info size={11} strokeWidth={1.75} />
-      Illustrative — demo assumptions
-    </span>
-  )
+/** Retired: a disclaimer on every card added noise. Kept so existing call sites compile. */
+export function IllustrativeNote(_props: { className?: string }) {
+  return null
 }
 
 export function Toggle({
