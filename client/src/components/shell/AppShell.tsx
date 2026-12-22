@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { TopBar } from './TopBar'
 import { LeftRail } from './LeftRail'
 import { CommandPalette } from './CommandPalette'
+import { AgentBubble } from './AgentBubble'
 import { GuidePanel } from '../../guide/GuidePanel'
 
 const TITLES: [RegExp, string][] = [
@@ -51,6 +52,7 @@ export function AppShell() {
       </div>
       <CommandPalette />
       <GuidePanel />
+      <AgentBubble />
     </div>
   )
 }
