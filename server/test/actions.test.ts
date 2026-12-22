@@ -8,59 +8,60 @@ const actions = () => createActions(setup().deps)
 describe('Rovo actions', () => {
   it('find-target resolves plain words and Jira keys to ids', async () => {
     const a = actions()
-    const r = (await a.findTarget({ query: 'Auth Session Rewrite' })) as any
-    expect(r.matches[0]).toMatchObject({ id: 'e-auth', kind: 'project' })
-    const byKey = (await a.findTarget({ query: 'what about PLAT-101?' })) as any
-    expect(byKey.matches[0].id).toBe('PLAT-101')
+    const r = (await a.findTarget({ query: 'Get the online store ready' })) as any
+    expect(r.matches[0]).toMatchObject({ id: 'e-store', kind: 'project' })
+    const byKey = (await a.findTarget({ query: 'what about SALE-5?' })) as any
+    expect(byKey.matches[0].id).toBe('SALE-5')
     const none = (await a.findTarget({ query: 'zzzz' })) as any
     expect(none.matches).toEqual([])
   })
 
   it('simulate-delay returns pre-formatted figures with their formulas — nothing to compute', async () => {
-    const r = (await actions().simulate({ targetId: 'e-erp-core', days: 15 })) as any
-    expect(r.totals.cost).toBe('$525,000')
-    expect(r.calculations.some((c: any) => c.formula === '15 days × $35,000/day = $525,000')).toBe(true)
-    expect(r.headline).toMatch(/^\$[\d,]+ exposure from a 15-day slip/)
+    const r = (await actions().simulate({ targetId: 'SALE-5', days: 30 })) as any
+    expect(r.totals.cost).toBe('$6,000')
+    expect(r.calculations.some((c: any) => c.formula === '30 days × $200/day = $6,000')).toBe(true)
+    expect(r.calculations.some((c: any) => c.formula === '$300,000 × 30% margin ≈ $90,000')).toBe(true)
+    expect(r.headline).toMatch(/^\$[\d,]+ exposure from a 30-day slip/)
     // Every money value is already a string; the agent never sees a raw number to manipulate.
     for (const v of Object.values(r.totals)) expect(typeof v).toBe('string')
   })
 
   it('accepts days as a string, since tool inputs arrive loosely typed', async () => {
-    const r = (await actions().simulate({ targetId: 'e-erp-core', days: '15' })) as any
-    expect(r.delayDays).toBe(15)
+    const r = (await actions().simulate({ targetId: 'SALE-5', days: '30' })) as any
+    expect(r.delayDays).toBe(30)
   })
 
   it('gives the agent an actionable error instead of failing', async () => {
     const a = actions()
-    expect(await a.simulate({ targetId: 'Auth Session Rewrite', days: 14 })).toMatchObject({
+    expect(await a.simulate({ targetId: 'Get the online store ready', days: 14 })).toMatchObject({
       error: expect.stringMatching(/Call find-target first/),
       figuresAvailable: false,
     })
-    expect(await a.simulate({ targetId: 'e-auth', days: -3 })).toMatchObject({ error: expect.stringMatching(/whole number/) })
+    expect(await a.simulate({ targetId: 'e-store', days: -3 })).toMatchObject({ error: expect.stringMatching(/whole number/) })
   })
 
-  it('list-stalled-decisions reproduces the pinned $2.1M with each formula', async () => {
+  it('list-stalled-decisions reproduces the pinned $67,200 with each formula', async () => {
     const r = (await actions().stalled({})) as any
-    expect(r).toMatchObject({ thresholdDays: 14, count: 7, totalDeferred: '$2,100,000' })
+    expect(r).toMatchObject({ thresholdDays: 14, count: 1, totalDeferred: '$67,200' })
     expect(r.decisions[0].formula).toMatch(/× \$[\d,]+\/day/)
   })
 
   it('list-interventions recommends one option and explains what it avoids', async () => {
-    const r = (await actions().interventions({ targetId: 'e-erp-core', days: 15 })) as any
+    const r = (await actions().interventions({ targetId: 'SALE-5', days: 30 })) as any
     expect(r.options.filter((o: any) => o.recommended)).toHaveLength(1)
-    // The pinned scenario: escalating recovers 10 days and avoids $350,000.
-    expect(r.options.find((o: any) => o.id === 'escalate')).toMatchObject({ daysRecovered: 10, exposureAvoided: '$350,000' })
+    // The pinned scenario: escalating DEC-01 to Leo recovers 20 days and avoids $204,000.
+    expect(r.options.find((o: any) => o.id === 'escalate')).toMatchObject({ daysRecovered: 20, exposureAvoided: '$204,000' })
   })
 
   it('explain-path walks the dependency chain with sources', async () => {
-    const r = (await actions().explainPath({ fromId: 'e-auth', toId: 'g-revenue' })) as any
+    const r = (await actions().explainPath({ fromId: 'e-store', toId: 'g-sale-revenue' })) as any
     expect(r.connected).toBe(true)
-    expect(r.steps.at(-1).to).toBe('Grow digital revenue $5M')
+    expect(r.steps.at(-1).to).toBe('Earn $300,000 in extra sales in January')
     expect(r.steps.every((s: any) => ['jira', 'confluence', 'ai-inferred'].includes(s.source))).toBe(true)
   })
 
   it('draft-jira-action only ever drafts', async () => {
-    const r = (await actions().draftJira({ targetId: 'e-erp-core', days: 15, interventionId: 'escalate' })) as any
+    const r = (await actions().draftJira({ targetId: 'SALE-5', days: 30, interventionId: 'escalate' })) as any
     expect(r.draftOnly).toBe(true)
     expect(r.createsNothing).toMatch(/Nothing has been created/)
     expect(r.draft.summary).toMatch(/^Escalation:/)
@@ -68,12 +69,12 @@ describe('Rovo actions', () => {
 
   it('get-executive-brief returns the same headline and recommendation as the Brief screen', async () => {
     const r = (await actions().brief({})) as any
-    expect(r.valueAtRisk).toBe('$3,429,292')
-    expect(r.headline).toMatch(/^\$3\.4M of planned value is at risk\. The biggest single cause is Auth Session Rewrite \(PLAT-100\)/)
-    expect(r.biggestCause.waitingOnDecision).toMatch(/^DEC-07 /)
-    expect(r.recommendation).toMatchObject({ interventionId: 'escalate', daysRecovered: '20 of 30 days', lossAvoided: '$1,061,195', cost: '$0' })
-    expect(r.goals.map((g: any) => g.light)).toEqual(['amber', 'red', 'amber'])
-    expect(r.goalsOnTrack).toBe('0 of 3')
+    expect(r.valueAtRisk).toBe('$373,200')
+    expect(r.headline).toMatch(/^\$373K of planned value is at risk\. The biggest single cause is Update sale prices in the online store \(SALE-5\)/)
+    expect(r.biggestCause.waitingOnDecision).toMatch(/^DEC-01 /)
+    expect(r.recommendation).toMatchObject({ interventionId: 'escalate', daysRecovered: '20 of 30 days', lossAvoided: '$204,000', cost: '$0' })
+    expect(r.goals.map((g: any) => g.light)).toEqual(['red', 'amber', 'green'])
+    expect(r.goalsOnTrack).toBe('1 of 3')
   })
 
   it('team-capacity flags teams over the threshold', async () => {

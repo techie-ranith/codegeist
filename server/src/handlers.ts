@@ -12,14 +12,14 @@
 import { resolveActor, requireCapability, setRole, type Actor, type RoleAssignments } from './auth'
 import { loadConfig, saveConfig, validateConfigPatch, type AppConfig } from './config'
 import { loadEngine } from './engine'
-import { badRequest, notConfigured } from './errors'
+import { badRequest, notConfigured, toEnvelopeError } from './errors'
 import type { ConfluenceClient } from './product/confluence'
 import type { JiraClient } from './product/jira'
 import type { DecisionMeta } from './product/mapDecision'
 import { renderReportStorage } from './product/reportStorage'
 import type { Org } from './shared/data/org'
 import type { DataSource, Persona, Relationship, Rules } from './shared/data/types'
-import { answerPrompt, explainSimulation, type AskAnswer } from './shared/services/explain'
+import { answerPrompt, explainSimulation, type AskAnswer, type AskFocus } from './shared/services/explain'
 import {
   PROFILE_FIELD_LABEL,
   describeNode,
@@ -65,9 +65,20 @@ export type AppContextPayload = {
   clock: AppConfig['clock']
   seedVersion: number
   live: Tenant['live'] | null
+  /** Live mode is on but its read failed: the app is showing demo data, and this says why. */
+  liveError: string | null
   /** Where "Publish to Confluence" goes, so the approval dialog can show it. Empty = not configured. */
   reportSpaceKey: string
   reportUnderParent: boolean
+}
+
+/** One line of Admin → Connections → "Test connections". */
+export type ConnectionCheck = {
+  id: 'projects' | 'issues' | 'decisionSpaces' | 'decisionPages' | 'reportSpace' | 'defaultProject'
+  label: string
+  /** `ok` works · `warn` works but something is missing · `error` blocks live mode · `skip` optional and not set. */
+  status: 'ok' | 'warn' | 'error' | 'skip'
+  detail: string
 }
 
 export type SnapshotPayload = {
@@ -90,6 +101,18 @@ const str = (v: unknown, field: string, max = 500): string => {
   if (typeof v !== 'string' || !v.trim()) throw badRequest(`${field} is required.`)
   if (v.length > max) throw badRequest(`${field} is too long (max ${max} characters).`)
   return v
+}
+
+/** The previous answer's subject, passed back by the client. Optional, and only well-typed fields are kept; answerPrompt drops ids it doesn't know. */
+function parseFocus(v: unknown): AskFocus | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
+  const f = v as Record<string, unknown>
+  const id = (x: unknown) => (typeof x === 'string' && x.length <= 80 ? x : undefined)
+  return {
+    targetId: id(f.targetId),
+    personId: id(f.personId),
+    days: Number.isInteger(f.days) ? (f.days as number) : undefined,
+  }
 }
 
 const RELATIONSHIP_KINDS: Relationship['kind'][] = ['drives', 'blocks', 'delivers', 'contributes', 'owns', 'depends']
@@ -130,7 +153,7 @@ function parseScenario(v: unknown, now: Date): SavedScenario {
   }
 }
 
-/** Jira accountIds look like `557058:…` or a 24-hex id; fixture ids (`sam`, `priya`) don't. */
+/** Jira accountIds look like `557058:…` or a 24-hex id; fixture ids (`leo`, `nina`) don't. */
 const isAccountId = (id: string) => /^[0-9a-f]{24}$|^\d+:[0-9a-f-]{20,}$/i.test(id)
 
 // ── handlers ───────────────────────────────────────────────────────────────
@@ -149,7 +172,14 @@ export function createHandlers(deps: Deps) {
   async function session(ctx: Ctx, opts: { fresh?: boolean } = {}): Promise<Session> {
     const [config, site] = await Promise.all([loadConfig(kv), siteOf(ctx)])
     const actor = await resolveActor(ctx.accountId, { kv, jira: deps.jira(), config, log: deps.log })
-    const tenant = await loadTenant(deps, { config, siteUrl: site || undefined, actorId: actor.accountId, fresh: opts.fresh })
+    const tenant = await loadTenant(deps, {
+      config,
+      siteUrl: site || undefined,
+      actorId: actor.accountId,
+      fresh: opts.fresh,
+      // A failed live read must not lock everyone out, the admin who can fix it included.
+      onLiveError: (e) => deps.log('live read failed; showing demo data', e),
+    })
     loadEngine({
       state: tenant.state,
       org: tenant.org,
@@ -164,6 +194,11 @@ export function createHandlers(deps: Deps) {
   async function write<T extends object>(ctx: Ctx, cap: CapabilityKey, mutate: (s: Session) => Promise<T> | T): Promise<T & Patch> {
     const s = await session(ctx)
     requireCapability(s.actor, cap)
+    // The workspace on screen is demo data standing in for the live site; a change
+    // made to it would be saved against the wrong data.
+    if (s.tenant.liveError) {
+      throw notConfigured(`Changes are paused because live data couldn't be read: ${s.tenant.liveError}`)
+    }
     const before = getState()
     const result = await mutate(s)
     const after = getState()
@@ -186,6 +221,7 @@ export function createHandlers(deps: Deps) {
       clock: s.config.clock,
       seedVersion: SEED_VERSION,
       live: s.tenant.live ?? null,
+      liveError: s.tenant.liveError ?? null,
       reportSpaceKey: s.config.reportSpaceKey,
       reportUnderParent: Boolean(s.config.reportParentPageId),
     }
@@ -205,8 +241,9 @@ export function createHandlers(deps: Deps) {
     health: async () => ({ ok: true, at: deps.now().toISOString(), seedVersion: SEED_VERSION }),
 
     /** Everything the UI needs to start, in one invocation (each iframe mount pays this once). */
-    boot: async (_p: unknown, ctx: Ctx) => {
-      const s = await session(ctx)
+    boot: async (p: unknown, ctx: Ctx) => {
+      const fresh = Boolean(p && typeof p === 'object' && (p as Record<string, unknown>).fresh)
+      const s = await session(ctx, { fresh })
       return { context: contextPayload(ctx, s), snapshot: await snapshotPayload(s) }
     },
 
@@ -336,7 +373,7 @@ export function createHandlers(deps: Deps) {
         const jira = deps.jira()
         const notes: string[] = []
 
-        // The intervention drafts name the demo's projects (PLAT, GRW …). On a real
+        // The intervention drafts name the demo's project (SALE). On a real
         // site those may not exist, so fall back to the configured default project.
         let project = draft.project
         if (!(await jira.projectExists(project))) {
@@ -429,13 +466,14 @@ export function createHandlers(deps: Deps) {
     ask: async (p: unknown, ctx: Ctx): Promise<AskAnswer> => {
       const s = await session(ctx)
       requireCapability(s.actor, 'simulator.run')
-      return answerPrompt(str(obj(p).prompt, 'Question', 500))
+      const payload = obj(p)
+      return answerPrompt(str(payload.prompt, 'Question', 500), parseFocus(payload.focus))
     },
 
     'sources.get': async (_p: unknown, ctx: Ctx): Promise<DataSource[]> => {
       const s = await session(ctx)
       const seed = await kv.get<SeedMarker>(K.seed)
-      const live = s.config.mode === 'live'
+      const live = s.config.mode === 'live' && !s.tenant.liveError
       const lastSync = (live ? s.tenant.live?.at : seed?.seededAt) ?? deps.now().toISOString()
       return [
         {
@@ -512,9 +550,29 @@ export function createHandlers(deps: Deps) {
       const s = await session(ctx)
       requireCapability(s.actor, 'admin')
       const patch = validateConfigPatch(obj(p).patch)
+      // The frozen clock exists only to keep the demo's figures exact; live data
+      // needs today's date. Switching mode moves the clock with it unless the
+      // same update sets the clock explicitly.
+      if (patch.mode && !patch.clock) patch.clock = patch.mode === 'live' ? 'live' : 'frozen'
+      const merged = { ...s.config, ...patch }
+      if (merged.mode === 'live' && !merged.projectKeys.length) {
+        throw badRequest('Add at least one Jira project before turning on live mode.')
+      }
       const next = await saveConfig(kv, patch)
       await clearLiveCache(kv)
       return next
+    },
+
+    /**
+     * Tests the connection settings as the calling admin, without saving them:
+     * `patch` holds the form's unsaved values, laid over the stored config.
+     */
+    'admin.checkConnections': async (p: unknown, ctx: Ctx): Promise<ConnectionCheck[]> => {
+      const s = await session(ctx)
+      requireCapability(s.actor, 'admin')
+      const body = p && typeof p === 'object' ? (p as Record<string, unknown>) : {}
+      const cfg: AppConfig = { ...s.config, ...(body.patch === undefined ? {} : validateConfigPatch(body.patch)) }
+      return checkConnections(cfg)
     },
 
     'admin.roles': async (_p: unknown, ctx: Ctx) => {
@@ -531,6 +589,119 @@ export function createHandlers(deps: Deps) {
       if (role !== null && !isPersona(role)) throw badRequest('Role must be one of ceo, cfo, cto, pmo, lead — or null to remove.')
       return rolesView(await setRole(kv, str(body.accountId, 'Account id', 128).trim(), role as Persona | null))
     },
+  }
+
+  async function checkConnections(cfg: AppConfig): Promise<ConnectionCheck[]> {
+    const jira = deps.jira()
+    const confluence = deps.confluence()
+    const failed = (e: unknown) => toEnvelopeError(e).message
+    const checks: ConnectionCheck[] = []
+
+    // Jira projects: the one thing live mode cannot run without.
+    let readable: string[] = []
+    if (!cfg.projectKeys.length) {
+      checks.push({ id: 'projects', label: 'Jira projects', status: 'error', detail: 'None chosen. Live mode needs at least one.' })
+    } else {
+      const found = await Promise.all(cfg.projectKeys.map((k) => jira.projectExists(k).then((ok) => ({ k, ok }), (e) => ({ k, ok: false, e }))))
+      readable = found.filter((f) => f.ok).map((f) => f.k)
+      const missing = found.filter((f) => !f.ok)
+      const firstError = missing.find((f) => 'e' in f)
+      checks.push(
+        missing.length
+          ? {
+              id: 'projects',
+              label: 'Jira projects',
+              status: 'error',
+              detail: firstError
+                ? failed((firstError as { e: unknown }).e)
+                : `${missing.map((f) => f.k).join(', ')} ${missing.length === 1 ? "doesn't exist" : "don't exist"} on this site, or you can't see ${missing.length === 1 ? 'it' : 'them'}.`,
+            }
+          : { id: 'projects', label: 'Jira projects', status: 'ok', detail: `${readable.join(', ')} found.` },
+      )
+    }
+
+    if (readable.length) {
+      try {
+        const jql = `project in (${readable.map((k) => `"${k}"`).join(', ')}) ORDER BY updated DESC`
+        const some = await jira.search(jql, ['summary'], 1)
+        checks.push(
+          some.length
+            ? { id: 'issues', label: 'Issues', status: 'ok', detail: `You can read issues in ${readable.join(', ')}.` }
+            : { id: 'issues', label: 'Issues', status: 'warn', detail: `No issues visible to you in ${readable.join(', ')}. Live mode would be empty.` },
+        )
+      } catch (e) {
+        checks.push({ id: 'issues', label: 'Issues', status: 'error', detail: failed(e) })
+      }
+    }
+
+    // Decision spaces are optional: without them live mode simply has no decisions.
+    if (!cfg.decisionSpaceKeys.length) {
+      checks.push({
+        id: 'decisionSpaces',
+        label: 'Decision spaces',
+        status: 'skip',
+        detail: 'Optional. Without one, live mode shows no decisions.',
+      })
+    } else {
+      try {
+        const ids = await Promise.all(cfg.decisionSpaceKeys.map(async (k) => ({ k, id: await confluence.spaceId(k) })))
+        const missing = ids.filter((x) => !x.id).map((x) => x.k)
+        if (missing.length) {
+          checks.push({ id: 'decisionSpaces', label: 'Decision spaces', status: 'error', detail: `${missing.join(', ')} not found, or you can't see it.` })
+        } else {
+          checks.push({ id: 'decisionSpaces', label: 'Decision spaces', status: 'ok', detail: `${cfg.decisionSpaceKeys.join(', ')} found.` })
+          const { pages } = await confluence.decisionPages(cfg.decisionSpaceKeys, cfg.decisionLabels, 100)
+          checks.push(
+            pages.length
+              ? { id: 'decisionPages', label: 'Decision records', status: 'ok', detail: `${pages.length} page${pages.length === 1 ? '' : 's'} labelled ${cfg.decisionLabels.join(' / ')}.` }
+              : {
+                  id: 'decisionPages',
+                  label: 'Decision records',
+                  status: 'warn',
+                  detail: `No pages labelled ${cfg.decisionLabels.join(' / ')} in ${cfg.decisionSpaceKeys.join(', ')}.`,
+                },
+          )
+        }
+      } catch (e) {
+        checks.push({ id: 'decisionSpaces', label: 'Decision spaces', status: 'error', detail: failed(e) })
+      }
+    }
+
+    if (!cfg.reportSpaceKey) {
+      checks.push({ id: 'reportSpace', label: 'Report space', status: 'warn', detail: 'Not set. Publishing reports to Confluence is off until it is.' })
+    } else {
+      try {
+        const id = await confluence.spaceId(cfg.reportSpaceKey)
+        checks.push(
+          id
+            ? { id: 'reportSpace', label: 'Report space', status: 'ok', detail: `Reports publish to ${cfg.reportSpaceKey}.` }
+            : { id: 'reportSpace', label: 'Report space', status: 'error', detail: `${cfg.reportSpaceKey} not found, or you can't see it.` },
+        )
+      } catch (e) {
+        checks.push({ id: 'reportSpace', label: 'Report space', status: 'error', detail: failed(e) })
+      }
+    }
+
+    if (!cfg.defaultProjectKey) {
+      checks.push({
+        id: 'defaultProject',
+        label: 'Default Jira project',
+        status: 'warn',
+        detail: "Not set. An approved action whose project doesn't exist here can't be created.",
+      })
+    } else {
+      try {
+        const ok = await jira.projectExists(cfg.defaultProjectKey)
+        checks.push(
+          ok
+            ? { id: 'defaultProject', label: 'Default Jira project', status: 'ok', detail: `Approved actions fall back to ${cfg.defaultProjectKey}.` }
+            : { id: 'defaultProject', label: 'Default Jira project', status: 'error', detail: `${cfg.defaultProjectKey} doesn't exist on this site.` },
+        )
+      } catch (e) {
+        checks.push({ id: 'defaultProject', label: 'Default Jira project', status: 'error', detail: failed(e) })
+      }
+    }
+    return checks
   }
 
   async function rolesView(roles: RoleAssignments | undefined) {

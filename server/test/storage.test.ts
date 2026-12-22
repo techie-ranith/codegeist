@@ -52,7 +52,7 @@ describe('workspace storage', () => {
     const kv = memoryKv()
     await seedWorkspace(kv, { by: 'system', now })
     const before = await loadWorkspace(kv)
-    const snapshot = { targetId: 'e-auth', delayDays: 1, affected: [], absorbed: [], pathEdgeIds: [], calculations: [], totals: { cost: 1, revenue: 0, grossProfit: 0, benefit: 0, total: 1 }, confidence: { confirmed: 0, inferred: 0, confirmedPct: 100 } }
+    const snapshot = { targetId: 'SALE-5', delayDays: 1, affected: [], absorbed: [], pathEdgeIds: [], calculations: [], totals: { cost: 1, revenue: 0, grossProfit: 0, benefit: 0, total: 1 }, confidence: { confirmed: 0, inferred: 0, confirmedPct: 100 } }
     const after = { ...before, reports: before.reports.map((r, i) => (i === 0 ? { ...r, snapshot } : r)) }
     await saveWorkspace(kv, before, after)
     expect((await kv.get<any[]>(K.reports))![0]).toMatchObject({ hasSnapshot: true })
@@ -88,14 +88,14 @@ describe('config validation', () => {
   it('normalises good input', () => {
     expect(
       validateConfigPatch({
-        projectKeys: ['plat', ' grw ', 'plat'],
-        projectTeam: { plat: 'platform' },
+        projectKeys: ['sale', ' ops ', 'sale'],
+        projectTeam: { sale: 'platform' },
         fields: { startDate: 'customfield_10015', flagged: '' },
         groupRoles: { 'finance-leads': 'cfo' },
       }),
     ).toEqual({
-      projectKeys: ['PLAT', 'GRW'],
-      projectTeam: { PLAT: 'platform' },
+      projectKeys: ['SALE', 'OPS'],
+      projectTeam: { SALE: 'platform' },
       fields: { startDate: 'customfield_10015', flagged: '' },
       groupRoles: { 'finance-leads': 'cfo' },
     })
@@ -103,7 +103,7 @@ describe('config validation', () => {
 
   it.each([
     [{ mode: 'turbo' }, /Mode/],
-    [{ projectTeam: { PLAT: 'marketing' } }, /not a team/],
+    [{ projectTeam: { SALE: 'marketing' } }, /not a team/],
     [{ fields: { startDate: 'start' } }, /custom field/],
     [{ reportParentPageId: 'abc' }, /numeric/],
     [{ groupRoles: { g: 'king' } }, /not a role/],

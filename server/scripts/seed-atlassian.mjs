@@ -3,9 +3,9 @@
  * Seeds a real Atlassian Cloud site with the ImpactMesh demo workspace, so the
  * app's live mode (Admin → Connections → Live) has something to read:
  *
- *   Jira        projects PLAT, GRW, ERP · 7 epics · 33 issues · "Blocks" links ·
+ *   Jira        project SALE (the New Year Sale) · 3 epics · 8 tasks · "Blocks" links ·
  *               statuses · due dates (+ Start date / Flagged where the site has them)
- *   Confluence  one space with the 10 decision records (label `decision`) and a
+ *   Confluence  one space with the 3 decision records (label `decision`) and a
  *               parent page for published reports
  *
  * Data: scripts/atlassian-seed.data.mjs. Everything it creates is labelled
@@ -13,7 +13,7 @@
  *
  * Jira assigns issue numbers itself. By default the script burns the gaps with
  * throwaway placeholders (created, then deleted) so the keys match the demo —
- * PLAT-100 really is "Auth Session Rewrite" — which lets live mode attach issues
+ * SALE-5 really is "Update sale prices in the online store" — which lets live mode attach issues
  * to the demo's curated epics and relationships. That only works in projects
  * whose counter hasn't passed the fixture numbers yet; --no-pad turns it off.
  *
@@ -29,8 +29,8 @@
  *
  *   --dry-run              Read the site and print the plan; change nothing.
  *   --space=KEY            Confluence space for decisions/reports (default IMPACT).
- *   --project=PLAT=DEMO    Seed fixture project PLAT into Jira project DEMO (repeatable).
- *   --people=people.json   {"sara": "<accountId>", …}; unmapped personas are assigned to you.
+ *   --project=SALE=DEMO    Seed fixture project SALE into Jira project DEMO (repeatable).
+ *   --people=people.json   {"leo": "<accountId>", …}; unmapped personas are assigned to you.
  *   --no-pad               Don't burn issue numbers to match the demo keys.
  *   --no-shift             Keep the fixture dates instead of moving them to today.
  *   --clean --yes          Delete every seeded issue and page (projects/space stay).
@@ -40,7 +40,7 @@ import { DECISIONS, DEMO_TODAY, EPICS, ISSUES, PEOPLE, PROJECTS } from './atlass
 
 const SEED_LABEL = 'impactmesh-seed'
 const PLACEHOLDER_LABEL = 'impactmesh-seed-placeholder'
-const SRC_PREFIX = 'imseed-' // + fixture key, e.g. imseed-PLAT-101
+const SRC_PREFIX = 'imseed-' // + fixture key, e.g. imseed-SALE-5
 const DECISION_LABEL = 'decision' // matches config.decisionLabels' default
 const KANBAN_TEMPLATE = 'com.pyxis.greenhopper.jira:gh-simplified-kanban-classic'
 
@@ -553,7 +553,7 @@ async function main() {
 Saving those settings reloads the live data.`)
   if (remapped || mismatched) {
     console.log(
-      '\nNote: some epic keys differ from the demo (PLAT-80, PLAT-100, …), so those epics show up as new\n' +
+      '\nNote: some epic keys differ from the demo (SALE-1, SALE-2, SALE-3), so those epics show up as new\n' +
         "epics in ImpactMesh rather than the demo's, and the demo's curated relationships won't attach to them.",
     )
   }

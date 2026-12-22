@@ -9,7 +9,7 @@
  */
 
 /** Bump to force a reseed on the next upgrade (e.g. after the fixtures change). */
-export const SEED_VERSION = 1
+export const SEED_VERSION = 2
 
 export const ACTIVITY_CAP = 200
 export const CREATED_CAP = 200

@@ -11,7 +11,7 @@
  * resolver has 25 seconds and every module mounts its own iframe.
  */
 import type { AppConfig } from './config'
-import { notConfigured } from './errors'
+import { notConfigured, toEnvelopeError } from './errors'
 import type { ConfluenceClient } from './product/confluence'
 import type { JiraClient } from './product/jira'
 import { decisionKey, mapDecision, type ConfluencePageJson, type DecisionMeta } from './product/mapDecision'
@@ -43,6 +43,12 @@ export type Tenant = {
   /** True when this call seeded the demo workspace (first use). */
   justSeeded: boolean
   live?: { at: string; issues: number; decisions: number }
+  /**
+   * Set when live mode is on but the Jira/Confluence read failed and the caller
+   * asked for a fallback: the tenant then holds the demo workspace, and this says
+   * why, in words safe to show the user.
+   */
+  liveError?: string
 }
 
 export type TenantDeps = {
@@ -54,7 +60,18 @@ export type TenantDeps = {
 
 export async function loadTenant(
   deps: TenantDeps,
-  opts: { config: AppConfig; siteUrl?: string; actorId?: string; fresh?: boolean },
+  opts: {
+    config: AppConfig
+    siteUrl?: string
+    actorId?: string
+    fresh?: boolean
+    /**
+     * Called when the live read fails. With it, the tenant falls back to the demo
+     * workspace and carries `liveError`, so the app still opens and an admin can
+     * reach Connections to fix the cause. Without it, the error is thrown.
+     */
+    onLiveError?: (e: unknown) => void
+  },
 ): Promise<Tenant> {
   const { kv } = deps
   const now = deps.now()
@@ -69,7 +86,22 @@ export async function loadTenant(
     return { config: opts.config, org, state, directory: directory ?? {}, justSeeded: seededNow }
   }
 
-  const live = await liveData(deps, opts.config, state.rules.stallThresholdDays, today, opts.fresh ?? false, opts.actorId)
+  let live: LiveData
+  try {
+    live = await liveData(deps, opts.config, state.rules.stallThresholdDays, today, opts.fresh ?? false, opts.actorId)
+  } catch (e) {
+    if (!opts.onLiveError) throw e
+    opts.onLiveError(e)
+    // The demo's figures assume its own date, whatever the clock setting says.
+    return {
+      config: opts.config,
+      org: { ...SEED_ORG },
+      state,
+      directory: directory ?? {},
+      justSeeded: seededNow,
+      liveError: toEnvelopeError(e).message,
+    }
+  }
   org = withLiveOrg(org, live)
   return {
     config: opts.config,
@@ -161,7 +193,7 @@ async function liveData(
   return data
 }
 
-/** "DEC-07" and "DEC-7" are the same decision. */
+/** "DEC-01" and "DEC-1" are the same decision. */
 function decisionNumber(key: string): string | null {
   const m = key.match(/^DEC-(\d+)$/i)
   return m ? `DEC-${parseInt(m[1], 10)}` : null
@@ -171,7 +203,7 @@ const DEMO_DECISIONS = new Map(DECISIONS.map((d) => [decisionNumber(d.key), d]))
 
 /**
  * Like `epicIdByKey` for epics: a site that mirrors the demo's decision keys (the
- * seed script writes DEC-07 … DEC-19) starts with the demo's value per day, epics,
+ * seed script writes DEC-01 … DEC-03) starts with the demo's value per day, epics,
  * milestone and escalation. Anything a person has stored wins; every other page
  * keeps $0 until someone enters a value. The basis says it is a demo value.
  */

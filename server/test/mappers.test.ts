@@ -11,22 +11,22 @@ import { explainSimulation } from '../src/shared/services/explain'
 
 const ctx = (over: Partial<MapIssueContext> = {}): MapIssueContext => ({
   today: '2026-11-17',
-  projectTeam: { GRW: 'growth' },
+  projectTeam: { MKT: 'growth' },
   blockedStatusNames: ['Blocked'],
   fields: { startDate: '', flagged: '' },
-  epicIdByKey: new Map([['GRW-60', 'e-bill']]),
+  epicIdByKey: new Map([['MKT-60', 'e-store']]),
   meta: {},
   ...over,
 })
 
-const jiraIssue = (fields: Record<string, unknown>, key = 'GRW-62'): JiraIssueJson => ({
+const jiraIssue = (fields: Record<string, unknown>, key = 'MKT-62'): JiraIssueJson => ({
   id: '1',
   key,
   fields: {
     summary: 'Checkout via partner API gateway',
     issuetype: { name: 'story' },
     status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } },
-    project: { key: 'GRW' },
+    project: { key: 'MKT' },
     created: '2026-10-20T08:00:00.000+0000',
     issuelinks: [],
     ...fields,
@@ -35,13 +35,13 @@ const jiraIssue = (fields: Record<string, unknown>, key = 'GRW-62'): JiraIssueJs
 
 describe('mapIssue', () => {
   it('maps status categories, type, team and a known epic', () => {
-    const i = mapIssue(jiraIssue({ parent: { key: 'GRW-60' }, assignee: { accountId: 'acc-1' }, duedate: '2026-12-01' }), [], ctx())
+    const i = mapIssue(jiraIssue({ parent: { key: 'MKT-60' }, assignee: { accountId: 'acc-1' }, duedate: '2026-12-01' }), [], ctx())
     expect(i).toMatchObject({
-      key: 'GRW-62',
+      key: 'MKT-62',
       type: 'Story',
       status: 'in_progress',
       teamId: 'growth',
-      epicId: 'e-bill',
+      epicId: 'e-store',
       assigneeId: 'acc-1',
       startDate: '2026-10-20',
       dueDate: '2026-12-01',
@@ -60,7 +60,7 @@ describe('mapIssue', () => {
     const flagged = ctx({ fields: { startDate: '', flagged: 'customfield_10021' } })
     expect(mapIssue(jiraIssue({ customfield_10021: [{ value: 'Impediment' }] }), [], flagged).status).toBe('blocked')
     const blockedBy = (cat: string) =>
-      jiraIssue({ issuelinks: [{ type: { name: 'Blocks' }, inwardIssue: { key: 'PLAT-81', fields: { status: { statusCategory: { key: cat } } } } }] })
+      jiraIssue({ issuelinks: [{ type: { name: 'Blocks' }, inwardIssue: { key: 'SALE-6', fields: { status: { statusCategory: { key: cat } } } } }] })
     expect(mapIssue(blockedBy('indeterminate'), [], ctx()).status).toBe('blocked')
     expect(mapIssue(blockedBy('done'), [], ctx()).status).toBe('in_progress')
     // Done is done, whatever its links say.
@@ -71,15 +71,15 @@ describe('mapIssue', () => {
     const i = mapIssue(
       jiraIssue({
         issuelinks: [
-          { type: { name: 'Blocks' }, outwardIssue: { key: 'GRW-70' } },
-          { type: { name: 'Blocks' }, inwardIssue: { key: 'PLAT-81', fields: { status: { statusCategory: { key: 'done' } } } } },
-          { type: { name: 'Relates' }, outwardIssue: { key: 'GRW-71' } },
+          { type: { name: 'Blocks' }, outwardIssue: { key: 'MKT-70' } },
+          { type: { name: 'Blocks' }, inwardIssue: { key: 'SALE-6', fields: { status: { statusCategory: { key: 'done' } } } } },
+          { type: { name: 'Relates' }, outwardIssue: { key: 'MKT-71' } },
         ],
       }),
       [],
       ctx(),
     )
-    expect(i.blocks).toEqual(['GRW-70'])
+    expect(i.blocks).toEqual(['MKT-70'])
   })
 
   it('turns the changelog into history and measures time in status from the last transition', () => {
@@ -99,8 +99,8 @@ describe('mapIssue', () => {
   })
 
   it('joins app-owned metadata by issue key', () => {
-    const i = mapIssue(jiraIssue({}), [], ctx({ meta: { 'GRW-62': { decisionId: 'd-idp', aiFlagged: true, aiFlagReason: 'No owner' } } }))
-    expect(i).toMatchObject({ decisionId: 'd-idp', aiFlagged: true, aiFlagReason: 'No owner' })
+    const i = mapIssue(jiraIssue({}), [], ctx({ meta: { 'MKT-62': { decisionId: 'd-discount', aiFlagged: true, aiFlagReason: 'No owner' } } }))
+    expect(i).toMatchObject({ decisionId: 'd-discount', aiFlagged: true, aiFlagReason: 'No owner' })
   })
 
   it('keeps the created event even with no history', () => {
@@ -118,8 +118,8 @@ describe('mapDecision', () => {
     body: {
       storage: {
         value:
-          '<p>Context first.</p><h2>The decision</h2><p>We consolidate on <strong>Okta</strong> &amp; retire the legacy IdP.</p>' +
-          '<ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">PLAT-101</ac:parameter></ac:structured-macro><p>See PLAT-104 and ZZZ-1.</p>',
+          '<p>Context first.</p><h2>The decision</h2><p>We give <strong>20% off</strong> &amp; update the store prices.</p>' +
+          '<ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">SALE-5</ac:parameter></ac:structured-macro><p>See SALE-4 and ZZZ-1.</p>',
       },
     },
     _links: { webui: '/spaces/ENG/pages/123' },
@@ -129,8 +129,8 @@ describe('mapDecision', () => {
     wikiBase: 'https://acme.atlassian.net/wiki',
     stallThresholdDays: 14,
     issueStatus: new Map([
-      ['PLAT-101', 'in_progress'],
-      ['PLAT-104', 'done'],
+      ['SALE-5', 'in_progress'],
+      ['SALE-4', 'done'],
     ]),
     meta: {},
     ...over,
@@ -141,8 +141,8 @@ describe('mapDecision', () => {
     expect(d).toMatchObject({
       id: 'dec:123',
       key: 'ADR-14',
-      text: 'We consolidate on Okta & retire the legacy IdP.',
-      linkedIssueKeys: ['PLAT-101', 'PLAT-104'], // ZZZ-1 isn't in the pull
+      text: 'We give 20% off & update the store prices.',
+      linkedIssueKeys: ['SALE-5', 'SALE-4'], // ZZZ-1 isn't in the pull
       ownerId: 'acc-owner',
       approvedAt: '2026-09-01',
       daysSinceUpdate: 28,
@@ -176,26 +176,26 @@ describe('mapDecision', () => {
 describe('report storage', () => {
   it('renders the engine’s own figures and formulas, escaped', () => {
     loadEngine({ state: seedState(), org: SEED_ORG, actor: { id: 'you', name: 'You' }, directory: {} })
-    const result = simulateNow('e-erp-core', 15)
+    const result = simulateNow('SALE-5', 30)
     const xhtml = renderReportStorage({
-      title: 'ERP <slip>',
-      summary: 'Ops & <b>finance</b>',
-      targetLabel: describeNode('e-erp-core')!.label,
-      delayDays: 15,
+      title: 'Sale <slip>',
+      summary: 'Store & <b>finance</b>',
+      targetLabel: describeNode('SALE-5')!.label,
+      delayDays: 30,
       authorName: 'Alice',
-      createdAt: '2026-11-09',
+      createdAt: '2026-12-22',
       result,
       explanation: explainSimulation(result),
-      interventions: interventionsNow('e-erp-core', 15),
+      interventions: interventionsNow('SALE-5', 30),
       labelFor: (id) => describeNode(id)?.label ?? id,
     })
-    expect(xhtml).toContain('15 days × $35,000/day = $525,000')
+    expect(xhtml).toContain('30 days × $200/day = $6,000')
     // User text is escaped, never interpreted as markup.
-    expect(xhtml).toContain('Ops &amp; &lt;b&gt;finance&lt;/b&gt;')
+    expect(xhtml).toContain('Store &amp; &lt;b&gt;finance&lt;/b&gt;')
     expect(xhtml).not.toContain('<b>finance')
     expect(xhtml).toMatch(/<h2>Interventions<\/h2>\s*<table/)
-    // The pinned intervention figure: escalating recovers 10 days and avoids $350,000.
-    expect(xhtml).toContain('<td><p>Escalate DEC-11 to Tom Okafor</p></td><td><p>10</p></td><td><p>$0</p></td><td><p>$350,000</p></td>')
+    // The pinned intervention figure: escalating DEC-01 recovers 20 days and avoids $204,000.
+    expect(xhtml).toContain('<td><p>Escalate DEC-01 to Leo Martin</p></td><td><p>20</p></td><td><p>$0</p></td><td><p>$204,000</p></td>')
     expect(xhtml).toContain('frozen at the moment of publishing')
     expect(esc('"<&>"')).toBe('&quot;&lt;&amp;&gt;&quot;')
   })

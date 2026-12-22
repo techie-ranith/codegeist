@@ -22,7 +22,12 @@ Then, as a Jira administrator, go to **Admin → Connections** in the app and se
 - **Default Jira project** — where approved interventions are created. The demo's
   drafts name projects like `PLAT` that won't exist on your site.
 
-Live mode (real issues and decision pages instead of the demo data) is on the same tab.
+Live mode (real issues and decision pages instead of the demo data) is on the same tab:
+fill in the projects, press **Test connections**, then **Save & switch to live data**.
+If the live read later fails (a renamed project, lost access), the app opens on the demo
+data with a banner saying why, and writes are refused until it works again, so an admin
+can always reach Connections to fix it. Decisions read from Confluence start at $0 a day;
+a CFO sets the value, and how it was worked out, on the decision's page.
 
 ## Production
 
@@ -41,8 +46,8 @@ site admins must approve the upgrade. The full Marketplace path is in
 ## Seeding a site for live mode
 
 `scripts/seed-atlassian.mjs` writes the demo workspace into real Jira and Confluence
-(data in `scripts/atlassian-seed.data.mjs`): projects `PLAT`, `GRW` and `ERP` with the
-7 epics, 33 issues, "Blocks" links and statuses, plus a Confluence space holding the 10
+(data in `scripts/atlassian-seed.data.mjs`): the New Year Sale story, as project `SALE`
+with 3 epics, 8 tasks, "Blocks" links and statuses, plus a Confluence space holding the 3
 decision records (label `decision`) and a parent page for reports. It runs on your
 machine with your own Atlassian API token, not inside Forge. Put the token in
 `server/.seed.env`, which is gitignored:
@@ -60,9 +65,9 @@ npm run seed:atlassian -- --clean --yes
 ```
 
 - Creating projects needs Jira admin. To seed into projects that already exist, pass
-  `--project=PLAT=YOURKEY`.
+  `--project=SALE=YOURKEY`.
 - Jira picks issue numbers itself. The script creates and deletes placeholder issues
-  to fill the gaps, so the keys match the demo (`PLAT-100` is Auth Session Rewrite).
+  to fill the gaps, so the keys match the demo (`SALE-5` is “Update sale prices in the online store”).
   Live mode then attaches those issues to the demo's curated epics and
   relationships. That only works if a project's issue counter hasn't already passed
   the demo numbers. `--no-pad` turns it off.
@@ -104,6 +109,4 @@ and Confluence. `npm run check` validates the manifest wiring offline.
 ## Not built yet
 
 - Notifications and the weekly digest (their toggles are disabled in Rules).
-- An editor for a live-mode decision's value per day — live decisions carry $0
-  until one exists (`v1:decisionmeta` in storage).
 - The Confluence byline item on decision pages.

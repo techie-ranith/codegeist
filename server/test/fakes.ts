@@ -68,7 +68,7 @@ export function fakeJira(opts: Partial<Pick<FakeJira, 'me' | 'issues' | 'histori
       return { id: String(seq), key }
     },
     async createLink(type, inward, outward) {
-      // Only issues created in this fake "exist"; demo keys like PLAT-101 don't.
+      // Only issues created in this fake "exist"; demo keys like SALE-5 don't.
       if (!j.created.some((c) => c.key === outward)) throw new Error(`Issue ${outward} not found`)
       j.links.push({ type, inward, outward })
     },
